@@ -741,7 +741,7 @@ export const TreatmentDetail = () => {
               <div className="flex items-center justify-between">
                 <span className="text-slate-400">Durasi Estimasi</span>
                 <span className="font-semibold text-slate-800">
-                  {treatment.treatment?.estimated_duration || 'Sesuai SOP'}
+                  {treatment.estimated_duration || treatment.treatment?.estimated_duration || 'Sesuai SOP'}
                 </span>
               </div>
             </CardContent>

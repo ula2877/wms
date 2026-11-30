@@ -43,6 +43,7 @@ class JobController extends Controller
             'treatments.*.execution_type' => ['required', Rule::in(['internal', 'vendor'])],
             'treatments.*.vendor_id' => 'nullable|exists:vendors,id',
             'treatments.*.sequence' => 'nullable|integer|min:1',
+            'treatments.*.estimated_duration' => 'nullable|string|max:100',
         ];
     }
 
@@ -106,6 +107,7 @@ class JobController extends Controller
     private function normalizeTreatmentData(array $treatment, int $jobId, int $index): array
     {
         $executionType = $treatment['execution_type'] ?? 'internal';
+        $estimatedDuration = isset($treatment['estimated_duration']) ? trim((string) $treatment['estimated_duration']) : null;
 
         return [
             'job_id' => $jobId,
@@ -114,6 +116,7 @@ class JobController extends Controller
             'vendor_id' => $executionType === 'vendor' ? ($treatment['vendor_id'] ?? null) : null,
             'execution_type' => $executionType,
             'sequence' => $treatment['sequence'] ?? ($index + 1),
+            'estimated_duration' => $estimatedDuration !== '' ? $estimatedDuration : null,
         ];
     }
 
@@ -203,6 +206,8 @@ class JobController extends Controller
             'initial_condition' => 'nullable|string',
             'analysis' => 'nullable|string',
             'received_at' => 'nullable|date',
+            'priority' => ['nullable', Rule::in(['normal', 'urgent'])],
+            'client_submission_id' => 'nullable|integer|exists:client_submissions,id',
         ], $this->treatmentRules()));
 
         $this->validateTreatmentAssignments($validated['treatments'] ?? []);
@@ -243,6 +248,7 @@ class JobController extends Controller
                 'analysis' => $validated['analysis'] ?? null,
                 'received_at' => $validated['received_at'] ?? now(),
                 'status' => $initialStatus,
+                'priority' => $validated['priority'] ?? 'normal',
             ]);
 
             // 4. Create single unique QR Code
@@ -285,6 +291,30 @@ class JobController extends Controller
                 'new_status' => $job->status,
                 'description' => 'Pekerjaan dibuat oleh Admin: ' . $request->user()->name,
             ]);
+
+            // Kaitkan pengajuan Client ke Job yang dibuat Admin (tanpa membuat Job otomatis saat submit publik)
+            if (! empty($validated['client_submission_id'])) {
+                $submission = \App\Models\ClientSubmission::with('item')->find($validated['client_submission_id']);
+                if ($submission) {
+                    if ($submission->submission_status !== \App\Models\ClientSubmission::STATUS_ACCEPTED) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'client_submission_id' => 'Pengajuan harus berstatus Diterima sebelum dapat dibuatkan Job.',
+                        ]);
+                    }
+
+                    if (! $submission->converted_job_id) {
+                        $submission->update([
+                            'submission_status' => \App\Models\ClientSubmission::STATUS_ACCEPTED,
+                            'converted_job_id' => $job->id,
+                            'reviewed_by' => $request->user()->id,
+                            'reviewed_at' => $submission->reviewed_at ?? now(),
+                            'item_id' => $itemId,
+                        ]);
+                    } elseif (! $submission->item_id) {
+                        $submission->update(['item_id' => $itemId]);
+                    }
+                }
+            }
 
             return $job;
         });
@@ -348,6 +378,7 @@ class JobController extends Controller
             'initial_condition' => 'nullable|string',
             'analysis' => 'nullable|string',
             'status' => ['sometimes', 'required', Rule::in(['received', 'analysis', 'treatment', 'qc', 'rework', 'completed'])],
+            'priority' => ['sometimes', 'required', Rule::in(['normal', 'urgent'])],
             'deleted_treatment_ids' => 'nullable|array',
             'deleted_treatment_ids.*' => 'integer|exists:job_treatments,id',
         ], $this->treatmentRules()));
@@ -363,6 +394,7 @@ class JobController extends Controller
                 'initial_condition' => array_key_exists('initial_condition', $validated) ? $validated['initial_condition'] : $job->initial_condition,
                 'analysis' => array_key_exists('analysis', $validated) ? $validated['analysis'] : $job->analysis,
                 'status' => $newStatus,
+                'priority' => $validated['priority'] ?? $job->priority ?? 'normal',
             ]);
 
             if ($oldStatus !== $newStatus) {

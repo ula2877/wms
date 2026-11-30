@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   Package,
   Search,
@@ -33,8 +33,10 @@ const toDateInputValue = (value) => {
 
 export const CreateJob = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { id } = useParams();
   const isEditMode = Boolean(id);
+  const submissionPrefill = !isEditMode ? location.state?.clientSubmission : null;
 
   const [items, setItems] = useState([]);
   const [treatments, setTreatments] = useState([]);
@@ -57,6 +59,7 @@ export const CreateJob = () => {
     description: '',
   });
   const [receivedDate, setReceivedDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [priority, setPriority] = useState('normal');
   const [initialCondition, setInitialCondition] = useState('');
   const [jobNumber, setJobNumber] = useState('');
   const [existingQrToken, setExistingQrToken] = useState('');
@@ -68,6 +71,8 @@ export const CreateJob = () => {
   // Step 3: Penentuan Treatment
   const [selectedTreatments, setSelectedTreatments] = useState([]);
   const [deletedTreatmentIds, setDeletedTreatmentIds] = useState([]);
+  const [clientSubmissionId, setClientSubmissionId] = useState(null);
+  const [clientSubmissionRef, setClientSubmissionRef] = useState('');
 
   const fetchTreatmentVendors = async (rowId, treatmentId) => {
     if (!treatmentId) {
@@ -156,6 +161,7 @@ export const CreateJob = () => {
           setIsNewItem(false);
           setSelectedItemId(String(job.item_id || job.item?.id || ''));
           setReceivedDate(toDateInputValue(job.received_at) || new Date().toISOString().split('T')[0]);
+          setPriority(job.priority || 'normal');
           setInitialCondition(job.initial_condition || '');
           setAnalysisResult(job.analysis || '');
           setDamageNotes(job.problem_description || '');
@@ -179,6 +185,7 @@ export const CreateJob = () => {
                 worker_name: t.worker?.name || t.worker_name || '',
                 vendor_id: t.vendor_id || null,
                 vendor_name: t.vendor?.vendor_name || null,
+                estimated_duration: t.estimated_duration ?? t.treatment?.estimated_duration ?? '',
                 availableVendors: [],
                 vendorsLoading: false,
                 vendorsError: '',
@@ -192,16 +199,56 @@ export const CreateJob = () => {
           });
         } else {
           // Create mode defaults
-          if (itemsList.length > 0) {
-            setSelectedItemId(String(itemsList[0].id));
-          } else {
-            setIsNewItem(true);
-          }
+          const prefill = submissionPrefill;
+          if (prefill) {
+            setClientSubmissionId(prefill.id || null);
+            setClientSubmissionRef(prefill.reference_number || '');
+            const matchedItem = prefill.item_id
+              ? itemsList.find((it) => String(it.id) === String(prefill.item_id))
+              : itemsList.find(
+                  (it) =>
+                    prefill.serial_number &&
+                    it.serial_number &&
+                    String(it.serial_number).trim().toLowerCase() === String(prefill.serial_number).trim().toLowerCase()
+                );
 
-          setNewItemData((prev) => ({
-            ...prev,
-            item_code: `ITM-${new Date().getFullYear()}-${String(itemsList.length + 1).padStart(3, '0')}`,
-          }));
+            if (matchedItem) {
+              setIsNewItem(false);
+              setSelectedItemId(String(matchedItem.id));
+            } else {
+              // fallback aman: seharusnya saat diterima item sudah dibuat, tapi jangan blokir admin
+              setIsNewItem(true);
+              setNewItemData((prev) => ({
+                ...prev,
+                item_code: prev.item_code || `ITM-${new Date().getFullYear()}-${String(itemsList.length + 1).padStart(3, '0')}`,
+                name: prefill.item_name || '',
+                brand: prefill.brand || '',
+                model: prefill.model || '',
+                serial_number: prefill.serial_number || '',
+                description: prefill.specifications || '',
+              }));
+            }
+
+            // Step 1: keluhan/kondisi awal dari client. Step 2: diagnosis/analisis diisi admin.
+            const clientComplaint = [
+              prefill.damage_description || '',
+              prefill.current_condition ? `Kondisi saat ini: ${prefill.current_condition}` : '',
+            ].filter(Boolean).join('\n');
+            setInitialCondition(clientComplaint);
+            setDamageNotes('');
+            setAnalysisResult('');
+          } else {
+            if (itemsList.length > 0) {
+              setSelectedItemId(String(itemsList[0].id));
+            } else {
+              setIsNewItem(true);
+            }
+
+            setNewItemData((prev) => ({
+              ...prev,
+              item_code: `ITM-${new Date().getFullYear()}-${String(itemsList.length + 1).padStart(3, '0')}`,
+            }));
+          }
 
           if (treatmentsList.length > 0) {
             const firstTreatment = treatmentsList[0];
@@ -219,6 +266,7 @@ export const CreateJob = () => {
               worker_name: firstTreatmentWorkers[0]?.name || '',
               vendor_id: null,
               vendor_name: null,
+              estimated_duration: firstTreatment.estimated_duration || '',
               instructions: '',
               availableVendors: [],
               vendorsLoading: false,
@@ -322,6 +370,7 @@ export const CreateJob = () => {
       worker_name: defaultWorker?.name || '',
       vendor_id: null,
       vendor_name: null,
+      estimated_duration: defaultTrt?.estimated_duration || '',
       instructions: '',
       availableVendors: [],
       vendorsLoading: false,
@@ -381,6 +430,7 @@ export const CreateJob = () => {
                 ...row,
                 treatment_id: treatmentId,
                 treatment_name: trtObj?.treatment_name || '',
+                estimated_duration: trtObj?.estimated_duration || '',
                 worker_id: workerStillValid ? row.worker_id : null,
                 worker_name: workerStillValid ? row.worker_name : '',
                 vendor_id: null,
@@ -433,6 +483,13 @@ export const CreateJob = () => {
       return;
     }
 
+    if (field === 'estimated_duration') {
+      setSelectedTreatments((prev) =>
+        prev.map((row, i) => (i === index ? { ...row, estimated_duration: value } : row))
+      );
+      return;
+    }
+
     if (field === 'vendor_id') {
       const vendorObj = (current.availableVendors || []).find(
         (v) => Number(v.id) === Number(value)
@@ -473,6 +530,7 @@ export const CreateJob = () => {
         execution_type: t.execution_type || 'internal',
         vendor_id: t.execution_type === 'vendor' ? t.vendor_id : null,
         sequence: idx + 1,
+        estimated_duration: t.estimated_duration || null,
       }));
 
       if (isEditMode) {
@@ -480,6 +538,7 @@ export const CreateJob = () => {
           problem_description: damageNotes || initialCondition,
           initial_condition: initialCondition,
           analysis: analysisResult,
+          priority,
           treatments: treatmentsPayload,
           ...(deletedTreatmentIds.length > 0 ? { deleted_treatment_ids: deletedTreatmentIds } : {}),
         };
@@ -491,8 +550,12 @@ export const CreateJob = () => {
           initial_condition: initialCondition,
           analysis: analysisResult,
           received_at: receivedDate,
+          priority,
           treatments: treatmentsPayload,
         };
+        if (clientSubmissionId) {
+          payload.client_submission_id = clientSubmissionId;
+        }
 
         if (isNewItem) {
           payload.new_item = {
@@ -603,6 +666,15 @@ export const CreateJob = () => {
           );
         })}
       </div>
+
+      {clientSubmissionId && !isEditMode && (
+        <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-xs flex items-center gap-2.5">
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-blue-600" />
+          <span>
+            Form ini diprefill dari pengajuan client <span className="font-mono font-semibold">{clientSubmissionRef || submissionPrefill?.reference_number}</span>. Data barang & keluhan client sudah diisi otomatis; admin tinggal verifikasi dan melanjutkan pembuatan Job.
+          </span>
+        </div>
+      )}
 
       {/* Error Alert */}
       {errorMsg && (
@@ -770,12 +842,13 @@ export const CreateJob = () => {
                 Kondisi Awal & Keluhan Pelanggan <span className="text-rose-500">*</span>
               </label>
               <textarea
-                rows={3}
+                rows={4}
                 value={initialCondition}
                 onChange={(e) => setInitialCondition(e.target.value)}
-                placeholder="Catat kondisi fisik barang saat diterima, cacat visual, dan keluhan utama..."
+                placeholder="Keluhan client / kondisi fisik barang saat diterima..."
                 className="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
               />
+              <p className="mt-1.5 text-[11px] text-slate-500">Diisi dari input client (bisa disesuaikan admin jika perlu).</p>
             </div>
           </CardContent>
         </Card>
@@ -789,6 +862,11 @@ export const CreateJob = () => {
             subtitle="Pemeriksaan mendalam kondisi teknis oleh Admin / Lead Engineer"
           />
           <CardContent className="space-y-4">
+            <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+              <span className="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Keluhan Client (referensi)</span>
+              <p className="text-xs text-slate-700 whitespace-pre-wrap">{initialCondition || '-'}</p>
+            </div>
+
             <div>
               <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
                 Hasil Analisis & Diagnosa Kerusakan <span className="text-rose-500">*</span>
@@ -797,9 +875,10 @@ export const CreateJob = () => {
                 rows={4}
                 value={analysisResult}
                 onChange={(e) => setAnalysisResult(e.target.value)}
-                placeholder="Hasil pembongkaran awal, pengukuran toleransi, sumber penyebab getaran / kebocoran..."
+                placeholder="Hasil pemeriksaan teknis, diagnosis penyebab kerusakan, pengukuran, temuan pembongkaran..."
                 className="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
               />
+              <p className="mt-1.5 text-[11px] text-slate-500">Diisi oleh Admin setelah pemeriksaan, sebagai dasar penentuan treatment.</p>
             </div>
 
             <div>
@@ -900,10 +979,19 @@ export const CreateJob = () => {
                     onChange={(e) => handleTreatmentChange(idx, 'treatment_id', e.target.value)}
                     options={treatments.map((t) => ({
                       value: t.id,
-                      label: `${t.treatment_name} (${t.estimated_duration || 'Std'})`,
+                      label: t.treatment_name,
                     }))}
                   />
 
+                  <Input
+                    label="Estimasi Waktu"
+                    value={item.estimated_duration || ''}
+                    onChange={(e) => handleTreatmentChange(idx, 'estimated_duration', e.target.value)}
+                    placeholder="Contoh: 2 jam / 1 hari"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Select
                     label="Jenis Pengerjaan"
                     value={item.execution_type || 'internal'}
@@ -913,6 +1001,7 @@ export const CreateJob = () => {
                       { value: 'vendor', label: 'Vendor (dikerjakan pihak eksternal)' },
                     ]}
                   />
+                  <div className="hidden sm:block" />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -983,6 +1072,48 @@ export const CreateJob = () => {
           />
           <CardContent className="space-y-5">
             <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-b border-slate-200/80 pb-3">
+                <div>
+                  <span className="text-slate-400 block text-[10px] uppercase mb-1.5">Prioritas Job</span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPriority('normal')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                        priority === 'normal'
+                          ? 'bg-slate-800 text-white border-slate-800'
+                          : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      Normal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPriority('urgent')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                        priority === 'urgent'
+                          ? 'bg-rose-600 text-white border-rose-600'
+                          : 'bg-white text-rose-600 border-rose-300 hover:bg-rose-50'
+                      }`}
+                    >
+                      Urgent
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1.5">
+                    Pilih <strong>Urgent</strong> untuk job yang perlu diprioritaskan.
+                  </p>
+                </div>
+                <div className="flex items-end">
+                  <div className={`inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-bold border ${
+                    priority === 'urgent'
+                      ? 'bg-rose-50 text-rose-700 border-rose-200'
+                      : 'bg-slate-100 text-slate-700 border-slate-200'
+                  }`}>
+                    Status Prioritas: {priority === 'urgent' ? 'URGENT' : 'NORMAL'}
+                  </div>
+                </div>
+              </div>
+
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 border-b border-slate-200/80 pb-3">
                 <div>
                   <span className="text-slate-400 block text-[10px] uppercase">Barang</span>
@@ -1070,6 +1201,11 @@ export const CreateJob = () => {
                           <strong className="text-slate-800">
                             {t.vendor_name || 'Belum dipilih'}
                           </strong>
+                        </div>
+                      )}
+                      {t.estimated_duration && (
+                        <div className="text-[11px] text-slate-500">
+                          Estimasi: <strong className="text-slate-800">{t.estimated_duration}</strong>
                         </div>
                       )}
                     </div>

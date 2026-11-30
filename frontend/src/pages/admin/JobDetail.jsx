@@ -284,11 +284,20 @@ export const JobDetail = () => {
             Kembali
           </Button>
           <div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 flex-wrap">
               <h1 className="text-xl font-bold tracking-tight text-slate-900 font-mono">
                 {job.job_number}
               </h1>
               <Badge status={job.status} />
+              <span
+                className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border ${
+                  job.priority === 'urgent'
+                    ? 'bg-rose-100 text-rose-700 border-rose-200'
+                    : 'bg-slate-100 text-slate-700 border-slate-200'
+                }`}
+              >
+                {job.priority === 'urgent' ? 'URGENT' : 'NORMAL'}
+              </span>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
               Dibuat oleh {job.creator?.name || 'Admin'} • Diterima pada {formatDate(job.received_at || job.created_at)}
