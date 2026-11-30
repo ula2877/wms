@@ -229,37 +229,38 @@ export const Vendors = () => {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title={editingVendor ? 'Edit Data Rekanan' : 'Tambah Rekanan Baru'}
-        size="md"
+        maxWidth="sm:max-w-2xl lg:max-w-3xl"
       >
-        <form onSubmit={handleSubmit} className="max-h-[70vh] space-y-4 overflow-y-auto pr-1">
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {formError && (
-            <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 text-xs">
+            <div className="sm:col-span-2 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 text-xs">
               {formError}
             </div>
           )}
 
-          <Input
-            label="Nama Perusahaan / Bengkel Vendor"
-            value={formData.vendor_name}
-            onChange={(e) => setFormData({ ...formData, vendor_name: e.target.value })}
-            placeholder="Contoh: PT Precision Part Surabaya"
-            required
-          />
+          <div className="sm:col-span-1 space-y-4">
+            <Input
+              label="Nama Perusahaan / Bengkel Vendor"
+              value={formData.vendor_name}
+              onChange={(e) => setFormData({ ...formData, vendor_name: e.target.value })}
+              placeholder="Contoh: PT Precision Part Surabaya"
+              required
+            />
 
-          <Input
-            label="Contact Person (PIC)"
-            value={formData.contact_person}
-            onChange={(e) => setFormData({ ...formData, contact_person: e.target.value })}
-            placeholder="Nama perwakilan rekanan"
-          />
+            <Input
+              label="Contact Person (PIC)"
+              value={formData.contact_person}
+              onChange={(e) => setFormData({ ...formData, contact_person: e.target.value })}
+              placeholder="Nama perwakilan rekanan"
+            />
 
-          <div className="grid grid-cols-2 gap-3">
             <Input
               label="Nomor Telepon"
               value={formData.phone}
               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
               placeholder="081234567890"
             />
+
             <Input
               label="Alamat Email"
               type="email"
@@ -267,29 +268,31 @@ export const Vendors = () => {
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
               placeholder="kontak@vendor.com"
             />
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                Alamat Lengkap Workshop / Kantor
+              </label>
+              <textarea
+                rows={3}
+                value={formData.address}
+                onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                placeholder="Jl. Kawasan Industri..."
+                className="block w-full rounded-lg border border-slate-300 px-3.5 py-2 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              />
+            </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              Alamat Lengkap Workshop / Kantor
-            </label>
-            <textarea
-              rows={3}
-              value={formData.address}
-              onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-              placeholder="Jl. Kawasan Industri..."
-              className="block w-full rounded-lg border border-slate-300 px-3.5 py-2 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
+          <div className="sm:col-span-1">
+            <MultiSelectTreatment
+              options={treatments}
+              value={formData.treatment_ids}
+              onChange={(treatment_ids) => setFormData({ ...formData, treatment_ids })}
+              label="Kompetensi Treatment Vendor"
             />
           </div>
 
-          <MultiSelectTreatment
-            options={treatments}
-            value={formData.treatment_ids}
-            onChange={(treatment_ids) => setFormData({ ...formData, treatment_ids })}
-            label="Kompetensi Treatment Vendor"
-          />
-
-          <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-100">
+          <div className="sm:col-span-2 flex items-center justify-end gap-2 pt-4 border-t border-slate-100">
             <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
               Batal
             </Button>

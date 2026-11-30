@@ -77,6 +77,15 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const refreshUser = async () => {
+    const storedToken = localStorage.getItem('auth_token');
+    if (!storedToken) return null;
+    const currentUser = await authService.getCurrentUser();
+    setUser(currentUser);
+    setToken(storedToken);
+    return currentUser;
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -87,6 +96,7 @@ export const AuthProvider = ({ children }) => {
         isLoading,
         login,
         logout,
+        refreshUser,
       }}
     >
       {children}

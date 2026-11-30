@@ -42,7 +42,24 @@ export const Login = () => {
         else navigate('/login');
       }
     } catch (err) {
-      setError(err.message || 'Gagal masuk sistem.');
+      const data = err?.response?.data;
+      let message = '';
+
+      if (data?.errors && typeof data.errors === 'object') {
+        const firstKey = Object.keys(data.errors)[0];
+        const firstError = firstKey ? data.errors[firstKey] : null;
+        if (Array.isArray(firstError) && firstError.length > 0) {
+          message = firstError[0];
+        } else if (typeof firstError === 'string') {
+          message = firstError;
+        }
+      }
+
+      if (!message) {
+        message = data?.message || err?.message || 'Gagal masuk sistem.';
+      }
+
+      setError(message);
     } finally {
       setIsLoading(false);
     }

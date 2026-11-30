@@ -10,11 +10,7 @@ export const documentService = {
     formData.append('file', file);
     if (description) formData.append('description', description);
 
-    const response = await api.post('/documents', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
+    const response = await api.post('/documents', formData);
     return response.data;
   },
 

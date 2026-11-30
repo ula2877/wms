@@ -25,6 +25,11 @@ export const treatmentService = {
     const response = await api.delete(`/treatments/${id}`);
     return response.data;
   },
+
+  getTreatmentVendors: async (id) => {
+    const response = await api.get(`/treatments/${id}/vendors`);
+    return response.data;
+  },
 };
 
 export default treatmentService;

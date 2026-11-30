@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import {
   Package,
   Search,
@@ -19,16 +19,25 @@ import Input from '../../components/ui/Input';
 import Select from '../../components/ui/Select';
 import itemService from '../../services/itemService';
 import treatmentService from '../../services/treatmentService';
-import vendorService from '../../services/vendorService';
 import userService from '../../services/userService';
 import jobService from '../../services/jobService';
 
+const toDateInputValue = (value) => {
+  if (!value) return '';
+  const str = String(value);
+  if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toISOString().slice(0, 10);
+};
+
 export const CreateJob = () => {
   const navigate = useNavigate();
+  const { id } = useParams();
+  const isEditMode = Boolean(id);
 
   const [items, setItems] = useState([]);
   const [treatments, setTreatments] = useState([]);
-  const [vendors, setVendors] = useState([]);
   const [workers, setWorkers] = useState([]);
   const [isLoadingMaster, setIsLoadingMaster] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -49,6 +58,8 @@ export const CreateJob = () => {
   });
   const [receivedDate, setReceivedDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [initialCondition, setInitialCondition] = useState('');
+  const [jobNumber, setJobNumber] = useState('');
+  const [existingQrToken, setExistingQrToken] = useState('');
 
   // Step 2: Analisis
   const [analysisResult, setAnalysisResult] = useState('');
@@ -56,76 +67,203 @@ export const CreateJob = () => {
 
   // Step 3: Penentuan Treatment
   const [selectedTreatments, setSelectedTreatments] = useState([]);
+  const [deletedTreatmentIds, setDeletedTreatmentIds] = useState([]);
+
+  const fetchTreatmentVendors = async (rowId, treatmentId) => {
+    if (!treatmentId) {
+      setSelectedTreatments((prev) =>
+        prev.map((t) =>
+          t.id === rowId
+            ? { ...t, availableVendors: [], vendorsLoading: false, vendorsError: '' }
+            : t
+        )
+      );
+      return;
+    }
+
+    setSelectedTreatments((prev) =>
+      prev.map((t) =>
+        t.id === rowId ? { ...t, vendorsLoading: true, vendorsError: '' } : t
+      )
+    );
+
+    try {
+      const data = await treatmentService.getTreatmentVendors(treatmentId);
+      const vendorsList = Array.isArray(data) ? data : [];
+      setSelectedTreatments((prev) =>
+        prev.map((t) => {
+          if (t.id !== rowId) return t;
+          const vendorStillValid = vendorsList.some(
+            (v) => Number(v.id) === Number(t.vendor_id)
+          );
+          return {
+            ...t,
+            availableVendors: vendorsList,
+            vendorsLoading: false,
+            vendorsError: '',
+            vendor_id: vendorStillValid ? t.vendor_id : null,
+            vendor_name: vendorStillValid ? t.vendor_name : null,
+          };
+        })
+      );
+    } catch (err) {
+      setSelectedTreatments((prev) =>
+        prev.map((t) =>
+          t.id === rowId
+            ? {
+                ...t,
+                availableVendors: [],
+                vendorsLoading: false,
+                vendorsError:
+                  err?.response?.data?.message || 'Gagal memuat daftar vendor.',
+              }
+            : t
+        )
+      );
+    }
+  };
 
   useEffect(() => {
-    const fetchMasterData = async () => {
+    let mounted = true;
+
+    const fetchData = async () => {
       setIsLoadingMaster(true);
+      setErrorMsg('');
+      setDeletedTreatmentIds([]);
       try {
-        const [itemsData, trtsData, vendorsData, usersData] = await Promise.all([
+        const [itemsData, trtsData, usersData, jobData] = await Promise.all([
           itemService.getItems(),
           treatmentService.getTreatments(),
-          vendorService.getVendors(),
           userService.getUsers({ role: 'worker' }),
+          isEditMode ? jobService.getJobById(id) : Promise.resolve(null),
         ]);
 
-        setItems(itemsData);
-        setTreatments(trtsData);
-        setVendors(vendorsData);
-        const activeWorkers = usersData.filter((u) => u.is_active);
+        if (!mounted) return;
+
+        const itemsList = Array.isArray(itemsData) ? itemsData : [];
+        const treatmentsList = Array.isArray(trtsData) ? trtsData : [];
+        const usersList = Array.isArray(usersData) ? usersData : [];
+        const activeWorkers = usersList.filter((u) => u.is_active);
+
+        setItems(itemsList);
+        setTreatments(treatmentsList);
         setWorkers(activeWorkers);
 
-        if (itemsData.length > 0) {
-          setSelectedItemId(String(itemsData[0].id));
+        if (isEditMode && jobData) {
+          const job = jobData;
+          setJobNumber(job.job_number || '');
+          setExistingQrToken(job.qr_code?.token || '');
+          setIsNewItem(false);
+          setSelectedItemId(String(job.item_id || job.item?.id || ''));
+          setReceivedDate(toDateInputValue(job.received_at) || new Date().toISOString().split('T')[0]);
+          setInitialCondition(job.initial_condition || '');
+          setAnalysisResult(job.analysis || '');
+          setDamageNotes(job.problem_description || '');
+
+          const mappedTreatments = (job.job_treatments || [])
+            .slice()
+            .sort((a, b) => (a.sequence || 0) - (b.sequence || 0))
+            .map((t, idx) => {
+              const logs = t.treatment_logs || [];
+              const hasHistory = Boolean(
+                t.started_at || t.completed_at || logs.length > 0
+              );
+              return {
+                id: Date.now() + idx + Math.floor(Math.random() * 1000),
+                jobTreatmentId: t.id,
+                hasHistory,
+                treatment_id: t.treatment_id,
+                treatment_name: t.treatment?.treatment_name || t.treatment_name || '',
+                execution_type: t.execution_type || 'internal',
+                worker_id: t.worker_id || null,
+                worker_name: t.worker?.name || t.worker_name || '',
+                vendor_id: t.vendor_id || null,
+                vendor_name: t.vendor?.vendor_name || null,
+                availableVendors: [],
+                vendorsLoading: false,
+                vendorsError: '',
+              };
+            });
+
+          const finalTreatments = mappedTreatments.length > 0 ? mappedTreatments : [];
+          setSelectedTreatments(finalTreatments);
+          finalTreatments.forEach((row) => {
+            if (row.treatment_id) fetchTreatmentVendors(row.id, row.treatment_id);
+          });
         } else {
-          setIsNewItem(true);
-        }
+          // Create mode defaults
+          if (itemsList.length > 0) {
+            setSelectedItemId(String(itemsList[0].id));
+          } else {
+            setIsNewItem(true);
+          }
 
-        setNewItemData((prev) => ({
-          ...prev,
-          item_code: `ITM-${new Date().getFullYear()}-${String(itemsData.length + 1).padStart(3, '0')}`,
-        }));
+          setNewItemData((prev) => ({
+            ...prev,
+            item_code: `ITM-${new Date().getFullYear()}-${String(itemsList.length + 1).padStart(3, '0')}`,
+          }));
 
-        if (trtsData.length > 0) {
-          const firstTreatmentWorkers = activeWorkers.filter((worker) =>
-            worker.treatment_skills?.some((skill) => Number(skill.id) === Number(trtsData[0].id))
-          );
-          setSelectedTreatments([
-            {
+          if (treatmentsList.length > 0) {
+            const firstTreatment = treatmentsList[0];
+            const firstTreatmentWorkers = activeWorkers.filter((worker) =>
+              worker.treatment_skills?.some((skill) => Number(skill.id) === Number(firstTreatment.id))
+            );
+            const initialRow = {
               id: Date.now(),
-              treatment_id: trtsData[0].id,
-              treatment_name: trtsData[0].treatment_name,
+              jobTreatmentId: null,
+              hasHistory: false,
+              treatment_id: firstTreatment.id,
+              treatment_name: firstTreatment.treatment_name,
               execution_type: 'internal',
               worker_id: firstTreatmentWorkers[0]?.id || null,
               worker_name: firstTreatmentWorkers[0]?.name || '',
               vendor_id: null,
               vendor_name: null,
               instructions: '',
-            },
-          ]);
+              availableVendors: [],
+              vendorsLoading: false,
+              vendorsError: '',
+            };
+            setSelectedTreatments([initialRow]);
+            fetchTreatmentVendors(initialRow.id, firstTreatment.id);
+          } else {
+            setSelectedTreatments([]);
+          }
         }
-      } catch {
-        setErrorMsg('Gagal memuat master data. Pastikan koneksi backend aktif.');
+      } catch (err) {
+        if (!mounted) return;
+        setErrorMsg(
+          isEditMode
+            ? err?.response?.data?.message || 'Gagal memuat data Job untuk diedit.'
+            : 'Gagal memuat master data. Pastikan koneksi backend aktif.'
+        );
       } finally {
-        setIsLoadingMaster(false);
+        if (mounted) setIsLoadingMaster(false);
       }
     };
 
-    fetchMasterData();
-  }, []);
+    fetchData();
+    return () => {
+      mounted = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, isEditMode]);
 
   // Validation per step
   const handleNextStep = () => {
     setErrorMsg('');
     if (currentStep === 1) {
-      if (isNewItem) {
-        if (!newItemData.item_code.trim() || !newItemData.name.trim()) {
-          setErrorMsg('Kode dan nama barang baru wajib diisi.');
-          return;
-        }
-      } else {
-        if (!selectedItemId) {
-          setErrorMsg('Silakan pilih salah satu barang yang terdaftar.');
-          return;
+      if (!isEditMode) {
+        if (isNewItem) {
+          if (!newItemData.item_code.trim() || !newItemData.name.trim()) {
+            setErrorMsg('Kode dan nama barang baru wajib diisi.');
+            return;
+          }
+        } else {
+          if (!selectedItemId) {
+            setErrorMsg('Silakan pilih salah satu barang yang terdaftar.');
+            return;
+          }
         }
       }
       if (!initialCondition.trim()) {
@@ -169,24 +307,46 @@ export const CreateJob = () => {
 
   const handleAddTreatment = () => {
     const defaultTrt = treatments[0];
-    const defaultWorker = workers[0];
-    setSelectedTreatments((prev) => [
-      ...prev,
-      {
-        id: Date.now(),
-        treatment_id: defaultTrt?.id || 1,
-        treatment_name: defaultTrt?.treatment_name || '',
-        execution_type: 'internal',
-        worker_id: defaultWorker?.id || null,
-        worker_name: defaultWorker?.name || '',
-        vendor_id: null,
-        vendor_name: null,
-        instructions: '',
-      },
-    ]);
+    const defaultWorker = workers.find((worker) =>
+      worker.treatment_skills?.some((skill) => Number(skill.id) === Number(defaultTrt?.id))
+    );
+    const rowId = Date.now() + Math.floor(Math.random() * 1000);
+    const newRow = {
+      id: rowId,
+      jobTreatmentId: null,
+      hasHistory: false,
+      treatment_id: defaultTrt?.id || 1,
+      treatment_name: defaultTrt?.treatment_name || '',
+      execution_type: 'internal',
+      worker_id: defaultWorker?.id || null,
+      worker_name: defaultWorker?.name || '',
+      vendor_id: null,
+      vendor_name: null,
+      instructions: '',
+      availableVendors: [],
+      vendorsLoading: false,
+      vendorsError: '',
+    };
+    setSelectedTreatments((prev) => [...prev, newRow]);
+    if (defaultTrt?.id) {
+      fetchTreatmentVendors(rowId, defaultTrt.id);
+    }
   };
 
   const handleRemoveTreatment = (index) => {
+    const row = selectedTreatments[index];
+    if (!row) return;
+    if (row.jobTreatmentId && row.hasHistory) {
+      setErrorMsg(
+        'Treatment yang sudah memiliki riwayat pengerjaan tidak dapat dihapus. Riwayat aktivitas dan dokumentasi dipertahankan.'
+      );
+      return;
+    }
+    if (row.jobTreatmentId && !row.hasHistory) {
+      setDeletedTreatmentIds((prev) =>
+        prev.includes(row.jobTreatmentId) ? prev : [...prev, row.jobTreatmentId]
+      );
+    }
     setSelectedTreatments((prev) => prev.filter((_, i) => i !== index));
   };
 
@@ -201,45 +361,99 @@ export const CreateJob = () => {
   };
 
   const handleTreatmentChange = (index, field, value) => {
-    const updated = [...selectedTreatments];
+    const current = selectedTreatments[index];
+    if (!current) return;
+
     if (field === 'treatment_id') {
-      const trtObj = treatments.find((t) => t.id === Number(value));
-      updated[index].treatment_id = Number(value);
-      updated[index].treatment_name = trtObj?.treatment_name || '';
+      const treatmentId = Number(value);
+      const trtObj = treatments.find((t) => Number(t.id) === treatmentId);
       const compatibleWorkers = workers.filter((worker) =>
-        worker.treatment_skills?.some((skill) => Number(skill.id) === Number(value))
+        worker.treatment_skills?.some((skill) => Number(skill.id) === treatmentId)
       );
-      const compatibleVendors = vendors.filter((vendor) =>
-        vendor.treatments?.some((treatment) => Number(treatment.id) === Number(value))
+      const workerStillValid = compatibleWorkers.some(
+        (worker) => Number(worker.id) === Number(current.worker_id)
       );
-      if (!compatibleWorkers.some((worker) => Number(worker.id) === Number(updated[index].worker_id))) {
-        updated[index].worker_id = null;
-        updated[index].worker_name = '';
-      }
-      if (!compatibleVendors.some((vendor) => Number(vendor.id) === Number(updated[index].vendor_id))) {
-        updated[index].vendor_id = null;
-        updated[index].vendor_name = null;
-      }
-    } else if (field === 'execution_type') {
-      updated[index].execution_type = value;
-      // Vendor hanya relevan untuk pekerjaan vendor.
-      if (value === 'internal') {
-        updated[index].vendor_id = null;
-        updated[index].vendor_name = null;
-      }
-    } else if (field === 'worker_id') {
-      const workerObj = workers.find((w) => w.id === Number(value));
-      // Worker PIC selalu wajib, termasuk untuk treatment vendor.
-      updated[index].worker_id = value ? Number(value) : null;
-      updated[index].worker_name = workerObj?.name || null;
-    } else if (field === 'vendor_id') {
-      const vendorObj = vendors.find((v) => v.id === Number(value));
-      updated[index].vendor_id = value ? Number(value) : null;
-      updated[index].vendor_name = vendorObj?.vendor_name || null;
-    } else {
-      updated[index][field] = value;
+
+      setSelectedTreatments((prev) =>
+        prev.map((row, i) =>
+          i === index
+            ? {
+                ...row,
+                treatment_id: treatmentId,
+                treatment_name: trtObj?.treatment_name || '',
+                worker_id: workerStillValid ? row.worker_id : null,
+                worker_name: workerStillValid ? row.worker_name : '',
+                vendor_id: null,
+                vendor_name: null,
+                availableVendors: [],
+                vendorsLoading: false,
+                vendorsError: '',
+              }
+            : row
+        )
+      );
+      fetchTreatmentVendors(current.id, treatmentId);
+      return;
     }
-    setSelectedTreatments(updated);
+
+    if (field === 'execution_type') {
+      setSelectedTreatments((prev) =>
+        prev.map((row, i) => {
+          if (i !== index) return row;
+          if (value === 'internal') {
+            return {
+              ...row,
+              execution_type: value,
+              vendor_id: null,
+              vendor_name: null,
+            };
+          }
+          return { ...row, execution_type: value };
+        })
+      );
+      if (value === 'vendor' && !current.availableVendors?.length && !current.vendorsLoading) {
+        fetchTreatmentVendors(current.id, current.treatment_id);
+      }
+      return;
+    }
+
+    if (field === 'worker_id') {
+      const workerObj = workers.find((w) => Number(w.id) === Number(value));
+      setSelectedTreatments((prev) =>
+        prev.map((row, i) =>
+          i === index
+            ? {
+                ...row,
+                worker_id: value ? Number(value) : null,
+                worker_name: workerObj?.name || '',
+              }
+            : row
+        )
+      );
+      return;
+    }
+
+    if (field === 'vendor_id') {
+      const vendorObj = (current.availableVendors || []).find(
+        (v) => Number(v.id) === Number(value)
+      );
+      setSelectedTreatments((prev) =>
+        prev.map((row, i) =>
+          i === index
+            ? {
+                ...row,
+                vendor_id: value ? Number(value) : null,
+                vendor_name: vendorObj?.vendor_name || null,
+              }
+            : row
+        )
+      );
+      return;
+    }
+
+    setSelectedTreatments((prev) =>
+      prev.map((row, i) => (i === index ? { ...row, [field]: value } : row))
+    );
   };
 
   const getCompatibleWorkers = (treatmentId) =>
@@ -247,47 +461,68 @@ export const CreateJob = () => {
       worker.treatment_skills?.some((skill) => Number(skill.id) === Number(treatmentId))
     );
 
-  const getCompatibleVendors = (treatmentId) =>
-    vendors.filter((vendor) =>
-      vendor.treatments?.some((treatment) => Number(treatment.id) === Number(treatmentId))
-    );
-
-  // Final submission to Laravel API
+  // Final submission
   const handleFinalSubmit = async () => {
     setIsSubmitting(true);
     setErrorMsg('');
     try {
-      const payload = {
-        problem_description: damageNotes || initialCondition,
-        initial_condition: initialCondition,
-        analysis: analysisResult,
-        received_at: receivedDate,
-        treatments: selectedTreatments.map((t, idx) => ({
-          treatment_id: t.treatment_id,
-          worker_id: t.worker_id,
-          execution_type: t.execution_type || 'internal',
-          vendor_id: t.execution_type === 'vendor' ? t.vendor_id : null,
-          sequence: idx + 1,
-        })),
-      };
+      const treatmentsPayload = selectedTreatments.map((t, idx) => ({
+        ...(t.jobTreatmentId ? { id: t.jobTreatmentId } : {}),
+        treatment_id: t.treatment_id,
+        worker_id: t.worker_id,
+        execution_type: t.execution_type || 'internal',
+        vendor_id: t.execution_type === 'vendor' ? t.vendor_id : null,
+        sequence: idx + 1,
+      }));
 
-      if (isNewItem) {
-        payload.new_item = {
-          item_code: newItemData.item_code,
-          item_name: newItemData.name,
-          brand: newItemData.brand,
-          model: newItemData.model,
-          serial_number: newItemData.serial_number,
-          description: newItemData.description,
+      if (isEditMode) {
+        const payload = {
+          problem_description: damageNotes || initialCondition,
+          initial_condition: initialCondition,
+          analysis: analysisResult,
+          treatments: treatmentsPayload,
+          ...(deletedTreatmentIds.length > 0 ? { deleted_treatment_ids: deletedTreatmentIds } : {}),
         };
+        await jobService.updateJob(id, payload);
+        navigate(`/admin/jobs/${id}`);
       } else {
-        payload.item_id = Number(selectedItemId);
-      }
+        const payload = {
+          problem_description: damageNotes || initialCondition,
+          initial_condition: initialCondition,
+          analysis: analysisResult,
+          received_at: receivedDate,
+          treatments: treatmentsPayload,
+        };
 
-      const res = await jobService.createJob(payload);
-      navigate(`/admin/jobs/${res.job.id}`);
+        if (isNewItem) {
+          payload.new_item = {
+            item_code: newItemData.item_code,
+            item_name: newItemData.name,
+            brand: newItemData.brand,
+            model: newItemData.model,
+            serial_number: newItemData.serial_number,
+            description: newItemData.description,
+          };
+        } else {
+          payload.item_id = Number(selectedItemId);
+        }
+
+        const res = await jobService.createJob(payload);
+        navigate(`/admin/jobs/${res.job.id}`);
+      }
     } catch (err) {
-      setErrorMsg(err.response?.data?.message || 'Gagal membuat Job reparasi.');
+      const data = err?.response?.data;
+      let msg = '';
+      if (data?.errors && typeof data.errors === 'object') {
+        const firstKey = Object.keys(data.errors)[0];
+        const firstError = firstKey ? data.errors[firstKey] : null;
+        if (Array.isArray(firstError) && firstError.length > 0) msg = firstError[0];
+        else if (typeof firstError === 'string') msg = firstError;
+      }
+      if (!msg) {
+        msg = data?.message || err?.message || (isEditMode ? 'Gagal menyimpan perubahan Job.' : 'Gagal membuat Job reparasi.');
+      }
+      setErrorMsg(msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -297,7 +532,7 @@ export const CreateJob = () => {
     { number: 1, title: 'Data Barang', icon: Package },
     { number: 2, title: 'Analisis Teknis', icon: Search },
     { number: 3, title: 'Penentuan Treatment', icon: Wrench },
-    { number: 4, title: 'Review & Terbitkan', icon: CheckCircle2 },
+    { number: 4, title: isEditMode ? 'Review & Simpan' : 'Review & Terbitkan', icon: CheckCircle2 },
   ];
 
   if (isLoadingMaster) {
@@ -306,7 +541,7 @@ export const CreateJob = () => {
         <div className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin" />
           <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-            Menyiapkan Formulir Pembuatan Job...
+            {isEditMode ? 'Memuat Data Job...' : 'Menyiapkan Formulir Pembuatan Job...'}
           </p>
         </div>
       </div>
@@ -319,9 +554,13 @@ export const CreateJob = () => {
     <div className="max-w-4xl mx-auto space-y-6">
       {/* Title */}
       <div>
-        <h1 className="text-xl font-bold tracking-tight text-slate-900">Registrasi Job Reparasi Baru</h1>
+        <h1 className="text-xl font-bold tracking-tight text-slate-900">
+          {isEditMode ? 'Edit Job Reparasi' : 'Registrasi Job Reparasi Baru'}
+        </h1>
         <p className="text-xs text-slate-500 mt-1">
-          Ikuti tahapan alur penerimaan, analisis kerusakan, hingga penugasan treatment
+          {isEditMode
+            ? `Perbarui informasi Job ${jobNumber || ''} tanpa mengubah nomor Job dan QR Token.`
+            : 'Ikuti tahapan alur penerimaan, analisis kerusakan, hingga penugasan treatment'}
         </p>
       </div>
 
@@ -378,43 +617,70 @@ export const CreateJob = () => {
         <Card>
           <CardHeader
             title="Tahap 1: Penerimaan Barang & Kondisi Awal"
-            subtitle="Pilih mesin yang sudah pernah masuk atau daftarkan unit baru"
+            subtitle={
+              isEditMode
+                ? 'Informasi barang dan kondisi awal Job (identitas Job/QR tetap dipertahankan)'
+                : 'Pilih mesin yang sudah pernah masuk atau daftarkan unit baru'
+            }
           />
           <CardContent className="space-y-5">
-            <div className="flex items-center gap-4 border-b border-slate-100 pb-4">
-              <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-800">
-                <input
-                  type="radio"
-                  name="itemType"
-                  checked={!isNewItem}
-                  onChange={() => setIsNewItem(false)}
-                  className="text-blue-600 focus:ring-blue-500"
-                />
-                Pilih Dari Data Barang Terdaftar
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-800">
-                <input
-                  type="radio"
-                  name="itemType"
-                  checked={isNewItem}
-                  onChange={() => setIsNewItem(true)}
-                  className="text-blue-600 focus:ring-blue-500"
-                />
-                + Daftarkan Barang Baru
-              </label>
-            </div>
+            {isEditMode ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Nomor Job
+                  </label>
+                  <div className="px-3.5 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-sm font-mono font-semibold text-slate-800">
+                    {jobNumber || '-'}
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    QR Token
+                  </label>
+                  <div className="px-3.5 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-sm font-mono text-slate-700 truncate">
+                    {existingQrToken || '-'}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center gap-4 border-b border-slate-100 pb-4">
+                <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-800">
+                  <input
+                    type="radio"
+                    name="itemType"
+                    checked={!isNewItem}
+                    onChange={() => setIsNewItem(false)}
+                    className="text-blue-600 focus:ring-blue-500"
+                  />
+                  Pilih Dari Data Barang Terdaftar
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-800">
+                  <input
+                    type="radio"
+                    name="itemType"
+                    checked={isNewItem}
+                    onChange={() => setIsNewItem(true)}
+                    className="text-blue-600 focus:ring-blue-500"
+                  />
+                  + Daftarkan Barang Baru
+                </label>
+              </div>
+            )}
 
             {!isNewItem ? (
               <div className="space-y-4">
-                <Select
-                  label="Pilih Barang / Mesin"
-                  value={selectedItemId}
-                  onChange={(e) => setSelectedItemId(e.target.value)}
-                  options={items.map((it) => ({
-                    value: String(it.id),
-                    label: `${it.item_code} - ${it.item_name} (${it.brand || '-'} / SN: ${it.serial_number || '-'})`,
-                  }))}
-                />
+                {!isEditMode && (
+                  <Select
+                    label="Pilih Barang / Mesin"
+                    value={selectedItemId}
+                    onChange={(e) => setSelectedItemId(e.target.value)}
+                    options={items.map((it) => ({
+                      value: String(it.id),
+                      label: `${it.item_code} - ${it.item_name} (${it.brand || '-'} / SN: ${it.serial_number || '-'})`,
+                    }))}
+                  />
+                )}
 
                 {selectedItemObj && (
                   <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
@@ -436,6 +702,12 @@ export const CreateJob = () => {
                     </div>
                   </div>
                 )}
+
+                {isEditMode && !selectedItemObj && (
+                  <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-500">
+                    Data barang terkait Job ini ditampilkan sesuai data tersimpan.
+                  </div>
+                )}
               </div>
             ) : (
               <div className="space-y-3 bg-slate-50/70 p-4 rounded-xl border border-slate-200">
@@ -445,12 +717,14 @@ export const CreateJob = () => {
                     value={newItemData.item_code}
                     onChange={(e) => setNewItemData({ ...newItemData, item_code: e.target.value })}
                     required
+                    disabled={isEditMode}
                   />
                   <Input
                     label="Nomor Seri / S/N"
                     value={newItemData.serial_number}
                     onChange={(e) => setNewItemData({ ...newItemData, serial_number: e.target.value })}
                     placeholder="SN-12345"
+                    disabled={isEditMode}
                   />
                 </div>
                 <Input
@@ -459,6 +733,7 @@ export const CreateJob = () => {
                   onChange={(e) => setNewItemData({ ...newItemData, name: e.target.value })}
                   placeholder="Contoh: Hydraulic Pump Unit 200 Bar"
                   required
+                  disabled={isEditMode}
                 />
                 <div className="grid grid-cols-2 gap-3">
                   <Input
@@ -466,12 +741,14 @@ export const CreateJob = () => {
                     value={newItemData.brand}
                     onChange={(e) => setNewItemData({ ...newItemData, brand: e.target.value })}
                     placeholder="Rexroth, Makino, dll"
+                    disabled={isEditMode}
                   />
                   <Input
                     label="Model / Tipe"
                     value={newItemData.model}
                     onChange={(e) => setNewItemData({ ...newItemData, model: e.target.value })}
                     placeholder="A10VSO"
+                    disabled={isEditMode}
                   />
                 </div>
               </div>
@@ -483,7 +760,8 @@ export const CreateJob = () => {
                 label="Tanggal Penerimaan Barang"
                 value={receivedDate}
                 onChange={(e) => setReceivedDate(e.target.value)}
-                required
+                required={!isEditMode}
+                disabled={isEditMode}
               />
             </div>
 
@@ -571,6 +849,16 @@ export const CreateJob = () => {
                     <span className="text-xs font-bold text-slate-800">
                       Treatment Urutan Ke-{idx + 1}
                     </span>
+                    {isEditMode && item.jobTreatmentId && (
+                      <span className="text-[10px] font-mono text-slate-400">
+                        #{item.jobTreatmentId}
+                      </span>
+                    )}
+                    {item.hasHistory && (
+                      <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
+                        Riwayat Tersimpan
+                      </span>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-1">
@@ -597,7 +885,8 @@ export const CreateJob = () => {
                       variant="ghost"
                       className="text-rose-500 hover:text-rose-700 hover:bg-rose-50"
                       onClick={() => handleRemoveTreatment(idx)}
-                      title="Hapus Treatment"
+                      title={item.hasHistory ? 'Treatment dengan riwayat tidak dapat dihapus' : 'Hapus Treatment'}
+                      disabled={Boolean(item.hasHistory)}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </Button>
@@ -642,9 +931,25 @@ export const CreateJob = () => {
                       label="Vendor Pelaksana"
                       value={item.vendor_id || ''}
                       onChange={(e) => handleTreatmentChange(idx, 'vendor_id', e.target.value)}
+                      disabled={item.vendorsLoading}
+                      helperText={
+                        item.vendorsError
+                          ? item.vendorsError
+                          : item.vendorsLoading
+                          ? 'Memuat daftar vendor...'
+                          : (item.availableVendors || []).length === 0
+                          ? 'Tidak ada vendor aktif dengan kompetensi untuk treatment ini.'
+                          : ''
+                      }
                       options={[
-                        { value: '', label: '-- Pilih Vendor --' },
-                        ...getCompatibleVendors(item.treatment_id).map((v) => ({ value: v.id, label: v.vendor_name })),
+                        {
+                          value: '',
+                          label: item.vendorsLoading ? '-- Memuat vendor... --' : '-- Pilih Vendor --',
+                        },
+                        ...(item.availableVendors || []).map((v) => ({
+                          value: v.id,
+                          label: v.vendor_name,
+                        })),
                       ]}
                     />
                   ) : (
@@ -665,12 +970,16 @@ export const CreateJob = () => {
         </Card>
       )}
 
-      {/* STEP 4: REVIEW & QR PREVIEW */}
+      {/* STEP 4: REVIEW */}
       {currentStep === 4 && (
         <Card>
           <CardHeader
-            title="Tahap 4: Review Akhir & Terbitkan QR Code"
-            subtitle="Periksa seluruh ringkasan sebelum menerbitkan QR Code pekerjaan ini"
+            title={isEditMode ? 'Tahap 4: Review & Simpan Perubahan' : 'Tahap 4: Review Akhir & Terbitkan QR Code'}
+            subtitle={
+              isEditMode
+                ? 'Periksa perubahan sebelum menyimpan. Nomor Job dan QR Token tetap dipertahankan.'
+                : 'Periksa seluruh ringkasan sebelum menerbitkan QR Code pekerjaan ini'
+            }
           />
           <CardContent className="space-y-5">
             <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3 text-xs">
@@ -698,6 +1007,19 @@ export const CreateJob = () => {
                   <span className="font-mono text-slate-700">{receivedDate}</span>
                 </div>
               </div>
+
+              {isEditMode && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-b border-slate-200/80 pb-3">
+                  <div>
+                    <span className="text-slate-400 block text-[10px] uppercase">Nomor Job</span>
+                    <span className="font-mono font-bold text-slate-800">{jobNumber || '-'}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block text-[10px] uppercase">QR Token</span>
+                    <span className="font-mono text-slate-700 break-all">{existingQrToken || '-'}</span>
+                  </div>
+                </div>
+              )}
 
               <div>
                 <span className="text-slate-400 block text-[10px] uppercase">Kondisi Awal & Keluhan</span>
@@ -756,12 +1078,14 @@ export const CreateJob = () => {
               </div>
             </div>
 
-            <div className="p-3.5 bg-blue-50/70 border border-blue-200 rounded-xl text-blue-900 text-xs flex items-center gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
-              <span>
-                Setelah diterbitkan, sistem akan secara otomatis membuat <strong>1 Token QR Code unik</strong> untuk Job ini. QR Code yang sama akan digunakan oleh tim Teknisi dan QC.
-              </span>
-            </div>
+            {!isEditMode && (
+              <div className="p-3.5 bg-blue-50/70 border border-blue-200 rounded-xl text-blue-900 text-xs flex items-center gap-2.5">
+                <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
+                <span>
+                  Setelah diterbitkan, sistem akan secara otomatis membuat <strong>1 Token QR Code unik</strong> untuk Job ini. QR Code yang sama akan digunakan oleh tim Teknisi dan QC.
+                </span>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}
@@ -792,7 +1116,7 @@ export const CreateJob = () => {
             onClick={handleFinalSubmit}
             leftIcon={<CheckCircle2 className="w-4 h-4" />}
           >
-            Terbitkan Job & Buat QR Code
+            {isEditMode ? 'Simpan Perubahan' : 'Terbitkan Job & Buat QR Code'}
           </Button>
         )}
       </div>

@@ -183,6 +183,22 @@ export const JobDetail = () => {
       return;
     }
 
+    const maxSize = 10 * 1024 * 1024; // 10MB
+    const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg', 'image/webp'];
+    const fileName = selectedFile.name || '';
+    const ext = fileName.includes('.') ? fileName.split('.').pop().toLowerCase() : '';
+    const allowedExts = ['pdf', 'jpg', 'jpeg', 'png', 'webp'];
+
+    if (selectedFile.size > maxSize) {
+      setUploadError('Ukuran file maksimal 10 MB.');
+      return;
+    }
+
+    if (!allowedTypes.includes(selectedFile.type) && !allowedExts.includes(ext)) {
+      setUploadError('Format file tidak didukung. Gunakan PDF, JPG, JPEG, PNG, atau WEBP.');
+      return;
+    }
+
     setIsUploading(true);
     setUploadError('');
     try {
@@ -196,7 +212,32 @@ export const JobDetail = () => {
       setDocDescription('');
       fetchJob();
     } catch (err) {
-      setUploadError(err.response?.data?.message || 'Gagal mengunggah dokumen.');
+      const data = err?.response?.data;
+      const errors = data?.errors;
+      let message = '';
+      if (errors && typeof errors === 'object') {
+        const firstKey = Object.keys(errors)[0];
+        const first = firstKey ? errors[firstKey] : null;
+        if (Array.isArray(first) && first.length > 0) message = String(first[0]);
+        else if (typeof first === 'string') message = first;
+      }
+      if (!message) {
+        const raw = typeof data?.message === 'string' ? data.message : '';
+        const technical = /(sqlstate|pdoexception|exception|stack trace|failed to upload)/i;
+        if (!err?.response) {
+          message = 'Gagal terhubung ke server. Periksa koneksi Anda dan coba lagi.';
+        } else if (err.response.status === 422 && technical.test(raw)) {
+          message = 'Gagal mengunggah file. Periksa format dan ukuran file (maksimal 10 MB).';
+        } else if (err.response.status >= 500 || technical.test(raw)) {
+          message = 'Layanan sedang mengalami gangguan. Silakan coba beberapa saat lagi.';
+        } else {
+          message = raw || 'Gagal mengunggah dokumen.';
+        }
+      }
+      if (/failed to upload/i.test(message)) {
+        message = 'Gagal mengunggah file. Periksa ukuran file (maksimal 10 MB) dan coba lagi.';
+      }
+      setUploadError(message);
     } finally {
       setIsUploading(false);
     }
@@ -690,7 +731,12 @@ export const JobDetail = () => {
       {/* Upload Document Modal */}
       <Modal
         isOpen={isUploadModalOpen}
-        onClose={() => setIsUploadModalOpen(false)}
+        onClose={() => {
+          setIsUploadModalOpen(false);
+          setUploadError('');
+          setSelectedFile(null);
+          setDocDescription('');
+        }}
         title="Unggah Dokumen / Foto Dokumentasi"
         size="md"
       >
@@ -722,7 +768,16 @@ export const JobDetail = () => {
           />
 
           <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-100">
-            <Button type="button" variant="outline" onClick={() => setIsUploadModalOpen(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setIsUploadModalOpen(false);
+                setUploadError('');
+                setSelectedFile(null);
+                setDocDescription('');
+              }}
+            >
               Batal
             </Button>
             <Button type="submit" variant="accent" isLoading={isUploading}>

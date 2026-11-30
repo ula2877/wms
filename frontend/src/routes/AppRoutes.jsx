@@ -10,6 +10,7 @@ import QCLayout from '../layouts/QCLayout';
 
 // Auth Pages
 import Login from '../pages/auth/Login';
+import Profile from '../pages/Profile';
 
 // Admin Pages
 import AdminDashboard from '../pages/admin/Dashboard';
@@ -20,8 +21,6 @@ import AdminVendors from '../pages/admin/Vendors';
 import AdminJobs from '../pages/admin/Jobs';
 import AdminCreateJob from '../pages/admin/CreateJob';
 import AdminJobDetail from '../pages/admin/JobDetail';
-import AdminMonitoring from '../pages/admin/Monitoring';
-import AdminHistory from '../pages/admin/History';
 
 // Worker Pages
 import WorkerDashboard from '../pages/worker/Dashboard';
@@ -67,15 +66,17 @@ export const AppRoutes = () => {
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<Navigate to="/admin/dashboard" replace />} />
             <Route path="dashboard" element={<AdminDashboard />} />
+            <Route path="profile" element={<Profile />} />
             <Route path="users" element={<AdminUsers />} />
             <Route path="items" element={<AdminItems />} />
             <Route path="treatments" element={<AdminTreatments />} />
             <Route path="vendors" element={<AdminVendors />} />
             <Route path="jobs" element={<AdminJobs />} />
             <Route path="jobs/create" element={<AdminCreateJob />} />
+            <Route path="jobs/:id/edit" element={<AdminCreateJob />} />
             <Route path="jobs/:id" element={<AdminJobDetail />} />
-            <Route path="monitoring" element={<AdminMonitoring />} />
-            <Route path="history" element={<AdminHistory />} />
+            <Route path="monitoring" element={<Navigate to="/admin/jobs" replace />} />
+            <Route path="history" element={<Navigate to="/admin/jobs?status=completed" replace />} />
           </Route>
         </Route>
 
@@ -84,6 +85,7 @@ export const AppRoutes = () => {
           <Route path="/worker" element={<WorkerLayout />}>
             <Route index element={<Navigate to="/worker/dashboard" replace />} />
             <Route path="dashboard" element={<WorkerDashboard />} />
+            <Route path="profile" element={<Profile />} />
             <Route path="jobs" element={<WorkerMyJobs />} />
             <Route path="jobs/:jobId" element={<AdminJobDetail />} />
             <Route path="treatment/:jobId/:treatmentId" element={<WorkerTreatmentDetail />} />
@@ -97,6 +99,7 @@ export const AppRoutes = () => {
           <Route path="/qc" element={<QCLayout />}>
             <Route index element={<Navigate to="/qc/dashboard" replace />} />
             <Route path="dashboard" element={<QCDashboard />} />
+            <Route path="profile" element={<Profile />} />
             <Route path="inspections" element={<QCInspections />} />
             <Route path="inspect/:id" element={<QCInspectionDetail />} />
             <Route path="scan" element={<QCScanQR />} />

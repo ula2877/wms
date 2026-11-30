@@ -114,10 +114,10 @@ export const AdminDashboard = () => {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => navigate('/admin/monitoring')}
+            onClick={() => navigate('/admin/jobs')}
             leftIcon={<Activity className="w-4 h-4 text-blue-600" />}
           >
-            Monitoring Live
+            Monitoring Job
           </Button>
           <Button
             variant="accent"
@@ -186,7 +186,7 @@ export const AdminDashboard = () => {
           value={stats.completed}
           icon={CheckCircle}
           color="emerald"
-          onClick={() => navigate('/admin/history')}
+          onClick={() => navigate('/admin/jobs?status=completed')}
         />
       </div>
 

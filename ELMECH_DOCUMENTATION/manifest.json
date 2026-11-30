@@ -1,0 +1,373 @@
+[
+  {
+    "no": 1,
+    "role": "Admin",
+    "fitur": "Login Admin Terisi",
+    "file": "ADMIN/01_Dashboard/ADMIN_00_Login_Filled.png",
+    "keterangan": "Form login terisi kredensial administrator."
+  },
+  {
+    "no": 2,
+    "role": "Admin",
+    "fitur": "Login Admin",
+    "file": "ADMIN/01_Dashboard/ADMIN_00_Login_Page.png",
+    "keterangan": "Halaman login untuk masuk sebagai administrator."
+  },
+  {
+    "no": 3,
+    "role": "Admin",
+    "fitur": "Dashboard Admin",
+    "file": "ADMIN/01_Dashboard/ADMIN_01_Dashboard.png",
+    "keterangan": "Halaman dashboard administrator menampilkan ringkasan pekerjaan dan metrik operasional."
+  },
+  {
+    "no": 4,
+    "role": "Admin",
+    "fitur": "Daftar Pengguna",
+    "file": "ADMIN/02_Data_Pengguna/ADMIN_02_Daftar_Pengguna.png",
+    "keterangan": "Halaman daftar pengguna menampilkan seluruh akun dan informasi perannya."
+  },
+  {
+    "no": 5,
+    "role": "Admin",
+    "fitur": "Form Tambah Pengguna",
+    "file": "ADMIN/02_Data_Pengguna/ADMIN_02_Form_Tambah_Pengguna.png",
+    "keterangan": "Modal/form tambah pengguna untuk membuat akun baru."
+  },
+  {
+    "no": 6,
+    "role": "Admin",
+    "fitur": "Konfirmasi Hapus Pengguna",
+    "file": "ADMIN/02_Data_Pengguna/ADMIN_02_Konfirmasi_Hapus_Pengguna.png",
+    "keterangan": "Dialog konfirmasi sebelum menghapus pengguna (aksi tidak dilanjutkan)."
+  },
+  {
+    "no": 7,
+    "role": "Admin",
+    "fitur": "Modal Edit Pengguna",
+    "file": "ADMIN/02_Data_Pengguna/ADMIN_02_Modal_Edit_Pengguna.png",
+    "keterangan": "Modal edit pengguna untuk memperbarui data akun."
+  },
+  {
+    "no": 8,
+    "role": "Admin",
+    "fitur": "Daftar Barang",
+    "file": "ADMIN/03_Data_Barang/ADMIN_03_Daftar_Barang.png",
+    "keterangan": "Halaman daftar barang menampilkan data komponen/barang yang terdaftar."
+  },
+  {
+    "no": 9,
+    "role": "Admin",
+    "fitur": "Form Tambah Barang",
+    "file": "ADMIN/03_Data_Barang/ADMIN_03_Form_Tambah_Barang.png",
+    "keterangan": "Form tambah barang untuk mendaftarkan barang baru."
+  },
+  {
+    "no": 10,
+    "role": "Admin",
+    "fitur": "Modal Edit Barang",
+    "file": "ADMIN/03_Data_Barang/ADMIN_03_Modal_Edit_Barang.png",
+    "keterangan": "Modal edit barang untuk memperbarui data barang."
+  },
+  {
+    "no": 11,
+    "role": "Admin",
+    "fitur": "Daftar Treatment",
+    "file": "ADMIN/04_Data_Treatment/ADMIN_04_Daftar_Treatment.png",
+    "keterangan": "Halaman daftar treatment menampilkan jenis treatment dan estimasi durasi."
+  },
+  {
+    "no": 12,
+    "role": "Admin",
+    "fitur": "Modal Edit Treatment",
+    "file": "ADMIN/04_Data_Treatment/ADMIN_04_Modal_Edit_Treatment.png",
+    "keterangan": "Modal edit treatment menampilkan nama, deskripsi, dan estimasi durasi."
+  },
+  {
+    "no": 13,
+    "role": "Admin",
+    "fitur": "Daftar Vendor",
+    "file": "ADMIN/05_Data_Vendor/ADMIN_05_Daftar_Vendor.png",
+    "keterangan": "Halaman daftar vendor/rekanan menampilkan data dan kompetensi treatment."
+  },
+  {
+    "no": 14,
+    "role": "Admin",
+    "fitur": "Form Tambah Vendor",
+    "file": "ADMIN/05_Data_Vendor/ADMIN_05_Form_Tambah_Vendor.png",
+    "keterangan": "Form tambah vendor/rekanan beserta kompetensi treatment."
+  },
+  {
+    "no": 15,
+    "role": "Admin",
+    "fitur": "Modal Edit Vendor",
+    "file": "ADMIN/05_Data_Vendor/ADMIN_05_Modal_Edit_Vendor.png",
+    "keterangan": "Modal edit vendor untuk memperbarui data dan kompetensi treatment."
+  },
+  {
+    "no": 16,
+    "role": "Admin",
+    "fitur": "Daftar Job",
+    "file": "ADMIN/06_Daftar_Job/ADMIN_06_Daftar_Job.png",
+    "keterangan": "Halaman daftar pekerjaan menampilkan seluruh job, status, progres, dan aksi."
+  },
+  {
+    "no": 17,
+    "role": "Admin",
+    "fitur": "Filter Belum Selesai",
+    "file": "ADMIN/06_Daftar_Job/ADMIN_06_Filter_Belum_Selesai.png",
+    "keterangan": "Filter status Belum Selesai menampilkan job yang belum mencapai status selesai."
+  },
+  {
+    "no": 18,
+    "role": "Admin",
+    "fitur": "Konfirmasi Hapus Job",
+    "file": "ADMIN/06_Daftar_Job/ADMIN_06_Konfirmasi_Hapus_Job.png",
+    "keterangan": "Dialog konfirmasi hapus job menampilkan nomor job dan peringatan data terkait (aksi tidak dilanjutkan)."
+  },
+  {
+    "no": 19,
+    "role": "Admin",
+    "fitur": "Pencarian Job",
+    "file": "ADMIN/06_Daftar_Job/ADMIN_06_Pencarian_Job.png",
+    "keterangan": "Fitur pencarian job berdasarkan nomor atau komponen."
+  },
+  {
+    "no": 20,
+    "role": "Admin",
+    "fitur": "Buat Job - Berhasil",
+    "file": "ADMIN/07_Buat_Job/ADMIN_07_Buat_Job_Berhasil.png",
+    "keterangan": "Job baru berhasil diterbitkan dan detail job ditampilkan."
+  },
+  {
+    "no": 21,
+    "role": "Admin",
+    "fitur": "Buat Job - Step 1",
+    "file": "ADMIN/07_Buat_Job/ADMIN_07_Buat_Job_Step1.png",
+    "keterangan": "Langkah 1 pembuatan job: pemilihan/pendaftaran barang dan kondisi awal."
+  },
+  {
+    "no": 22,
+    "role": "Admin",
+    "fitur": "Buat Job - Step 1 Terisi",
+    "file": "ADMIN/07_Buat_Job/ADMIN_07_Buat_Job_Step1_Terisi.png",
+    "keterangan": "Langkah 1 terisi dengan data barang dan kondisi awal."
+  },
+  {
+    "no": 23,
+    "role": "Admin",
+    "fitur": "Buat Job - Step 2",
+    "file": "ADMIN/07_Buat_Job/ADMIN_07_Buat_Job_Step2.png",
+    "keterangan": "Langkah 2: analisis teknis dan diagnosa kerusakan."
+  },
+  {
+    "no": 24,
+    "role": "Admin",
+    "fitur": "Buat Job - Step 2 Terisi",
+    "file": "ADMIN/07_Buat_Job/ADMIN_07_Buat_Job_Step2_Terisi.png",
+    "keterangan": "Langkah 2 terisi dengan hasil analisis teknis."
+  },
+  {
+    "no": 25,
+    "role": "Admin",
+    "fitur": "Buat Job - Step 3",
+    "file": "ADMIN/07_Buat_Job/ADMIN_07_Buat_Job_Step3.png",
+    "keterangan": "Langkah 3: penentuan treatment, jenis pengerjaan, dan PIC worker."
+  },
+  {
+    "no": 26,
+    "role": "Admin",
+    "fitur": "Buat Job - Step 3 Terisi",
+    "file": "ADMIN/07_Buat_Job/ADMIN_07_Buat_Job_Step3_Terisi.png",
+    "keterangan": "Langkah 3 terisi: treatment dipilih dan Worker PIC Budi Santoso ditetapkan."
+  },
+  {
+    "no": 27,
+    "role": "Admin",
+    "fitur": "Buat Job - Step 4 Review",
+    "file": "ADMIN/07_Buat_Job/ADMIN_07_Buat_Job_Step4_Review.png",
+    "keterangan": "Langkah 4: review akhir sebelum menerbitkan job."
+  },
+  {
+    "no": 28,
+    "role": "Admin",
+    "fitur": "Detail Job",
+    "file": "ADMIN/08_Detail_Job/ADMIN_08_Detail_Job.png",
+    "keterangan": "Halaman detail job menampilkan informasi barang, treatment, QR, timeline, dan dokumen."
+  },
+  {
+    "no": 29,
+    "role": "Admin",
+    "fitur": "Detail Job Baru",
+    "file": "ADMIN/08_Detail_Job/ADMIN_08_Detail_Job_Baru.png",
+    "keterangan": "Detail job baru menampilkan informasi job, QR, treatment, dan aksi."
+  },
+  {
+    "no": 30,
+    "role": "Admin",
+    "fitur": "Profil Admin",
+    "file": "ADMIN/10_Profil/ADMIN_10_Profil.png",
+    "keterangan": "Halaman profil administrator menampilkan informasi akun."
+  },
+  {
+    "no": 31,
+    "role": "Admin",
+    "fitur": "Profil Admin - Edit",
+    "file": "ADMIN/10_Profil/ADMIN_10_Profil_Edit.png",
+    "keterangan": "Form edit profil administrator."
+  },
+  {
+    "no": 32,
+    "role": "QC",
+    "fitur": "Dashboard QC",
+    "file": "QC/01_Dashboard/QC_01_Dashboard.png",
+    "keterangan": "Dashboard QC menampilkan ringkasan pekerjaan yang perlu diperiksa."
+  },
+  {
+    "no": 33,
+    "role": "QC",
+    "fitur": "Antrian Pemeriksaan QC",
+    "file": "QC/02_Antrian_Pemeriksaan/QC_02_Antrian.png",
+    "keterangan": "Daftar pekerjaan yang menunggu/terkait pemeriksaan QC."
+  },
+  {
+    "no": 34,
+    "role": "QC",
+    "fitur": "Detail Pemeriksaan QC",
+    "file": "QC/03_Detail_Pemeriksaan/QC_03_Detail_Pemeriksaan.png",
+    "keterangan": "Detail job/treatment untuk pemeriksaan QC."
+  },
+  {
+    "no": 35,
+    "role": "QC",
+    "fitur": "Form Inspeksi QC",
+    "file": "QC/04_Form_Inspeksi/QC_04_Form_Inspeksi.png",
+    "keterangan": "Form pemeriksaan QC untuk mencatat hasil inspeksi."
+  },
+  {
+    "no": 36,
+    "role": "QC",
+    "fitur": "Form Inspeksi Terisi",
+    "file": "QC/04_Form_Inspeksi/QC_04_Form_Inspeksi_Terisi.png",
+    "keterangan": "Form inspeksi QC diisi dengan hasil sesuai dan catatan."
+  },
+  {
+    "no": 37,
+    "role": "QC",
+    "fitur": "Keputusan QC - Sesuai",
+    "file": "QC/05_Keputusan_QC/QC_05_Hasil_Sesuai.png",
+    "keterangan": "Hasil pemeriksaan QC disimpan dengan keputusan sesuai."
+  },
+  {
+    "no": 38,
+    "role": "QC",
+    "fitur": "Riwayat Pemeriksaan QC",
+    "file": "QC/07_Riwayat_Pemeriksaan/QC_07_Riwayat.png",
+    "keterangan": "Halaman riwayat pemeriksaan QC."
+  },
+  {
+    "no": 39,
+    "role": "QC",
+    "fitur": "Profil QC",
+    "file": "QC/08_Profil/QC_08_Profil.png",
+    "keterangan": "Halaman profil Quality Control."
+  },
+  {
+    "no": 40,
+    "role": "Worker",
+    "fitur": "Dashboard Worker",
+    "file": "WORKER/01_Dashboard/WORKER_01_Dashboard.png",
+    "keterangan": "Dashboard worker menampilkan ringkasan pekerjaan yang ditugaskan."
+  },
+  {
+    "no": 41,
+    "role": "Worker",
+    "fitur": "Pekerjaan Saya",
+    "file": "WORKER/02_Pekerjaan_Saya/WORKER_02_Pekerjaan_Saya.png",
+    "keterangan": "Daftar pekerjaan yang ditugaskan kepada worker."
+  },
+  {
+    "no": 42,
+    "role": "Worker",
+    "fitur": "Scan QR Code",
+    "file": "WORKER/03_Scan_QR_Code/WORKER_03_Scan_QR.png",
+    "keterangan": "Halaman scan QR code untuk mengakses job/treatment melalui pemindaian."
+  },
+  {
+    "no": 43,
+    "role": "Worker",
+    "fitur": "Detail Treatment",
+    "file": "WORKER/04_Detail_Treatment/WORKER_04_Detail_Treatment.png",
+    "keterangan": "Halaman detail treatment menampilkan instruksi, status, dan aksi pengerjaan."
+  },
+  {
+    "no": 44,
+    "role": "Worker",
+    "fitur": "Form Catatan Progres",
+    "file": "WORKER/05_Proses_Pengerjaan/WORKER_05_Form_Catatan_Progres.png",
+    "keterangan": "Modal catatan progres pengerjaan treatment."
+  },
+  {
+    "no": 45,
+    "role": "Worker",
+    "fitur": "Form Catatan Terisi",
+    "file": "WORKER/05_Proses_Pengerjaan/WORKER_05_Form_Catatan_Terisi.png",
+    "keterangan": "Catatan progres telah diisi sebelum disimpan."
+  },
+  {
+    "no": 46,
+    "role": "Worker",
+    "fitur": "Form Selesaikan Pengerjaan",
+    "file": "WORKER/05_Proses_Pengerjaan/WORKER_05_Form_Selesai.png",
+    "keterangan": "Modal konfirmasi penyelesaian treatment."
+  },
+  {
+    "no": 47,
+    "role": "Worker",
+    "fitur": "Form Selesai Terisi",
+    "file": "WORKER/05_Proses_Pengerjaan/WORKER_05_Form_Selesai_Terisi.png",
+    "keterangan": "Form penyelesaian treatment telah diisi."
+  },
+  {
+    "no": 48,
+    "role": "Worker",
+    "fitur": "Setelah Simpan Catatan",
+    "file": "WORKER/05_Proses_Pengerjaan/WORKER_05_Setelah_Catatan.png",
+    "keterangan": "Log aktivitas menampilkan catatan progres yang baru disimpan."
+  },
+  {
+    "no": 49,
+    "role": "Worker",
+    "fitur": "Setelah Mulai Pengerjaan",
+    "file": "WORKER/05_Proses_Pengerjaan/WORKER_05_Setelah_Mulai.png",
+    "keterangan": "Status treatment berubah setelah pengerjaan dimulai."
+  },
+  {
+    "no": 50,
+    "role": "Worker",
+    "fitur": "Tombol Mulai Pengerjaan",
+    "file": "WORKER/05_Proses_Pengerjaan/WORKER_05_Tombol_Mulai.png",
+    "keterangan": "Tombol untuk memulai pengerjaan treatment."
+  },
+  {
+    "no": 51,
+    "role": "Worker",
+    "fitur": "Treatment Selesai",
+    "file": "WORKER/05_Proses_Pengerjaan/WORKER_05_Treatment_Selesai.png",
+    "keterangan": "Treatment telah ditandai selesai oleh worker."
+  },
+  {
+    "no": 52,
+    "role": "Worker",
+    "fitur": "Riwayat Pekerjaan",
+    "file": "WORKER/08_Riwayat_Pekerjaan/WORKER_08_Riwayat.png",
+    "keterangan": "Halaman riwayat pekerjaan worker."
+  },
+  {
+    "no": 53,
+    "role": "Worker",
+    "fitur": "Profil Worker",
+    "file": "WORKER/09_Profil/WORKER_09_Profil.png",
+    "keterangan": "Halaman profil worker."
+  }
+]

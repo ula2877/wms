@@ -129,9 +129,18 @@ export const TreatmentDetail = () => {
   const isRework = job.status === 'rework' && !isCompleted;
   const waitingForRework = treatmentStatus === 'pending' && job.status === 'rework';
   const logs = treatment.treatment_logs || [];
-  const failedInspections = treatment.failed_inspections || [];
-  const reworkInspection =
-    failedInspections.find((ins) => ins.result === 'tidak_sesuai') || null;
+  const activeRework = treatment.active_rework || null;
+  const reworks = treatment.reworks || [];
+  const relevantRework =
+    activeRework ||
+    reworks.find((rw) => rw.status === 'pending' || rw.status === 'in_progress') ||
+    null;
+  const qcReworkNote =
+    relevantRework?.reason ||
+    relevantRework?.inspection?.notes ||
+    '';
+  const qcReworkInspector = relevantRework?.inspection?.qc?.name || '';
+  const qcReworkInspectedAt = relevantRework?.inspection?.inspected_at || '';
 
   const logDocuments = logs.flatMap((log) =>
     (log.documents || []).map((doc) => ({ ...doc, log }))
@@ -165,12 +174,10 @@ export const TreatmentDetail = () => {
   };
 
   const handleReworkStart = async () => {
-    const notes = prompt('Masukkan catatan koordinasi / perbaikan ulang (rework):');
-    if (!notes) return;
     setActionLoading(true);
     setActionError('');
     try {
-      await workerService.reworkTreatment(treatment.id, notes);
+      await workerService.reworkTreatment(treatment.id);
       fetchTreatment();
     } catch (err) {
       setActionError(
@@ -427,13 +434,33 @@ export const TreatmentDetail = () => {
       )}
 
       {/* QC Rejection Notice if rework */}
-      {isRework && reworkInspection && (
-        <div className="p-4 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-xs space-y-1">
+      {relevantRework && (isRework || ['pending', 'in_progress'].includes(relevantRework.status)) && (
+        <div className="p-4 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-xs space-y-1.5">
           <div className="flex items-center gap-2 font-bold text-rose-800">
-            <AlertTriangle className="w-4 h-4 text-rose-600" />
-            <span>Catatan Ketidaksesuaian dari Quality Control:</span>
+            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>Catatan Ketidaksesuaian dari Quality Control</span>
           </div>
-          <p className="leading-relaxed pl-6">{reworkInspection.notes}</p>
+          <p className="leading-relaxed pl-6 text-rose-800">
+            Terdapat ketidaksesuaian pada hasil pekerjaan. Silakan lakukan perbaikan sesuai catatan QC berikut:
+          </p>
+          {qcReworkNote ? (
+            <div className="pl-6">
+              <div className="p-3 rounded-lg bg-white/70 border border-rose-200 text-rose-900 whitespace-pre-wrap break-words leading-relaxed">
+                {qcReworkNote}
+              </div>
+              {(qcReworkInspector || qcReworkInspectedAt) && (
+                <p className="mt-1.5 text-[11px] text-rose-700">
+                  {qcReworkInspector ? <>QC: <span className="font-semibold">{qcReworkInspector}</span></> : null}
+                  {qcReworkInspector && qcReworkInspectedAt ? ' • ' : null}
+                  {qcReworkInspectedAt ? formatDate(qcReworkInspectedAt, { includeTime: true }) : null}
+                </p>
+              )}
+            </div>
+          ) : (
+            <p className="leading-relaxed pl-6 text-rose-700 italic">
+              Catatan ketidaksesuaian dari QC belum tersedia untuk siklus rework ini.
+            </p>
+          )}
         </div>
       )}
 

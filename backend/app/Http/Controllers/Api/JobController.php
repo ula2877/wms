@@ -5,13 +5,19 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Job;
 use App\Models\Item;
-use App\Models\JobTreatment;
-use App\Models\QrCode;
+use App\Models\JobDocument;
 use App\Models\JobEvent;
+use App\Models\JobTreatment;
+use App\Models\JobTreatmentRework;
+use App\Models\QcInspection;
+use App\Models\QcInspectionFailedTreatment;
+use App\Models\QrCode;
+use App\Models\TreatmentLog;
 use App\Models\User;
 use App\Models\Vendor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -617,6 +623,88 @@ class JobController extends Controller
             'job_number' => $job->job_number,
             'status' => $job->status,
             'reworks' => $reworks,
+        ]);
+    }
+
+    /**
+     * Hapus Job beserta seluruh data turunan yang menjadi miliknya.
+     * Data master (item, treatment, worker/user, vendor, kompetensi) tidak dihapus.
+     * File fisik dokumen milik Job ini dihapus hanya jika tidak direferensikan Job lain.
+     */
+    public function destroy(Job $job)
+    {
+        // Kumpulkan dependensi dan file milik Job ini sebelum mutasi DB.
+        $treatmentIds = $job->jobTreatments()->pluck('id');
+        $inspectionIds = $job->qcInspections()->pluck('id');
+        $filePaths = JobDocument::where('job_id', $job->id)
+            ->whereNotNull('file_path')
+            ->pluck('file_path')
+            ->filter()
+            ->unique()
+            ->values();
+
+        DB::transaction(function () use ($job, $treatmentIds, $inspectionIds) {
+            // Hapus data turunan dalam urutan aman (leaf -> root), ter-scope ke Job ini.
+            if ($inspectionIds->isNotEmpty() || $treatmentIds->isNotEmpty()) {
+                $failedQuery = QcInspectionFailedTreatment::query();
+                $failedQuery->where(function ($q) use ($inspectionIds, $treatmentIds) {
+                    if ($inspectionIds->isNotEmpty()) {
+                        $q->whereIn('qc_inspection_id', $inspectionIds);
+                    }
+                    if ($treatmentIds->isNotEmpty()) {
+                        $method = $inspectionIds->isNotEmpty() ? 'orWhereIn' : 'whereIn';
+                        $q->{$method}('job_treatment_id', $treatmentIds);
+                    }
+                });
+                $failedQuery->delete();
+            }
+
+            if ($treatmentIds->isNotEmpty()) {
+                JobTreatmentRework::whereIn('job_treatment_id', $treatmentIds)->delete();
+            }
+
+            // Hapus record dokumen milik Job (file fisik ditangani setelah commit).
+            JobDocument::where('job_id', $job->id)->delete();
+
+            if ($treatmentIds->isNotEmpty()) {
+                TreatmentLog::whereIn('job_treatment_id', $treatmentIds)->delete();
+            }
+
+            QcInspection::where('job_id', $job->id)->delete();
+            JobEvent::where('job_id', $job->id)->delete();
+            QrCode::where('job_id', $job->id)->delete();
+            JobTreatment::where('job_id', $job->id)->delete();
+
+            $job->delete();
+        });
+
+        // Setelah DB bersih (tanpa record yatim), hapus file fisik milik Job ini
+        // hanya jika tidak lagi direferensikan oleh JobDocument lain.
+        foreach ($filePaths as $path) {
+            try {
+                $stillReferenced = JobDocument::where('file_path', $path)->exists();
+                if (! $stillReferenced && Storage::disk('public')->exists($path)) {
+                    Storage::disk('public')->delete($path);
+                }
+            } catch (\Throwable $e) {
+                // Best-effort: kegagalan hapus file tidak membuat record DB yatim.
+            }
+        }
+
+        try {
+            $dir = 'job_documents/' . $job->id;
+            if (Storage::disk('public')->exists($dir)) {
+                $remaining = Storage::disk('public')->files($dir);
+                if (empty($remaining)) {
+                    Storage::disk('public')->deleteDirectory($dir);
+                }
+            }
+        } catch (\Throwable $e) {
+            // Best-effort cleanup direktori Job.
+        }
+
+        return response()->json([
+            'message' => 'Job berhasil dihapus beserta seluruh data terkait.',
         ]);
     }
 }

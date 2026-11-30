@@ -35,6 +35,11 @@ export const jobService = {
     const response = await api.get(`/jobs/${id}/qr`);
     return response.data;
   },
+
+  deleteJob: async (id) => {
+    const response = await api.delete(`/jobs/${id}`);
+    return response.data;
+  },
 };
 
 export default jobService;

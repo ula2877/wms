@@ -12,6 +12,8 @@ use App\Http\Controllers\Api\QcController;
 use App\Http\Controllers\Api\QrController;
 use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\HealthController;
 
 /*
 |--------------------------------------------------------------------------
@@ -19,7 +21,8 @@ use App\Http\Controllers\Api\DashboardController;
 |--------------------------------------------------------------------------
 */
 
-// ================= PUBLIC AUTHENTICATION =================
+// ================= PUBLIC =================
+Route::get('/health', [HealthController::class, 'index']);
 Route::post('/login', [AuthController::class, 'login']);
 
 // ================= PROTECTED ROUTES =================
@@ -27,6 +30,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // Current authenticated user & logout
     Route::get('/me', [AuthController::class, 'me']);
     Route::get('/user', [AuthController::class, 'me']); // alias
+    Route::get('/profile', [ProfileController::class, 'show']);
+    Route::put('/profile', [ProfileController::class, 'update']);
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
     // QR Code Scanner (Role & authorization handled inside controller)
@@ -97,6 +103,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/jobs', [JobController::class, 'store']);
         Route::put('/jobs/{job}', [JobController::class, 'update']);
         Route::put('/jobs/{job}/treatments/{jobTreatment}', [JobController::class, 'updateTreatment']);
+        Route::delete('/jobs/{job}', [JobController::class, 'destroy']);
     });
 
     // ================= WORKER MODULE =================

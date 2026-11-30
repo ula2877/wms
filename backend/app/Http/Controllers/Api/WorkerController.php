@@ -187,7 +187,8 @@ class WorkerController extends Controller
             'failedInspections.qc',
             'reworks.worker',
             'reworks.inspection.qc',
-            'activeRework',
+            'activeRework.inspection.qc',
+            'activeRework.worker',
         ]);
 
         return response()->json($treatment);
@@ -600,7 +601,7 @@ class WorkerController extends Controller
         $this->findAssignedTreatment($request, $id);
 
         $validated = $request->validate([
-            'notes' => 'required|string',
+            'notes' => 'nullable|string',
         ]);
 
         $result = DB::transaction(function () use ($id, $request, $validated) {
@@ -664,7 +665,10 @@ class WorkerController extends Controller
                 'activity_source' => $isVendor
                     ? TreatmentLog::SOURCE_VENDOR_COORDINATION
                     : TreatmentLog::SOURCE_REWORK,
-                'notes' => $validated['notes'],
+                'notes' => $validated['notes']
+                    ?? ($isVendor
+                        ? 'PIC internal memulai koordinasi perbaikan ulang (rework) dengan vendor.'
+                        : 'Worker memulai perbaikan ulang (rework) sesuai catatan QC.'),
             ]);
 
             $oldStatus = $job->status;

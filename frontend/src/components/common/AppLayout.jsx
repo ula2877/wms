@@ -6,6 +6,7 @@ import {
   LogOut,
   ChevronDown,
   Cpu,
+  User,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -18,6 +19,19 @@ export const AppLayout = ({ navigation = [], roleLabel = 'Admin' }) => {
   const handleLogout = () => {
     logout();
     navigate('/login');
+  };
+
+  const getProfilePath = () => {
+    if (user?.role === 'admin') return '/admin/profile';
+    if (user?.role === 'worker') return '/worker/profile';
+    if (user?.role === 'qc') return '/qc/profile';
+    return '/';
+  };
+
+  const handleProfile = () => {
+    setIsProfileDropdownOpen(false);
+    setIsMobileMenuOpen(false);
+    navigate(getProfilePath());
   };
 
   return (
@@ -46,7 +60,7 @@ export const AppLayout = ({ navigation = [], roleLabel = 'Admin' }) => {
 
       {/* Sidebar Navigation (Desktop + Mobile Drawer) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-200 transform transition-transform duration-200 ease-in-out md:translate-x-0 md:static md:flex md:flex-col border-r border-slate-800/80 shrink-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-200 flex flex-col transform transition-transform duration-200 ease-in-out md:translate-x-0 md:static border-r border-slate-800/80 shrink-0 ${
           isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -93,7 +107,7 @@ export const AppLayout = ({ navigation = [], roleLabel = 'Admin' }) => {
         </div>
 
         {/* Sidebar Links */}
-        <nav className="flex-1 p-3.5 space-y-1 overflow-y-auto">
+        <nav className="flex-1 min-h-0 p-3.5 space-y-1 overflow-y-auto">
           {navigation.map((item) => {
             const Icon = item.icon;
             return (
@@ -123,8 +137,13 @@ export const AppLayout = ({ navigation = [], roleLabel = 'Admin' }) => {
         </nav>
 
         {/* Sidebar User Profile Info */}
-        <div className="p-3 border-t border-slate-800 bg-slate-950/80 flex items-center justify-between">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="mt-auto flex-shrink-0 p-3 border-t border-slate-800 bg-slate-950/80 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={handleProfile}
+            title="Buka Profil"
+            className="flex items-center gap-2.5 min-w-0 flex-1 text-left hover:bg-slate-800/60 rounded-lg px-1.5 py-1 -ml-1.5 transition-colors"
+          >
             <div className="w-8 h-8 rounded-full bg-slate-700 border border-slate-600 flex items-center justify-center text-xs font-bold text-white shrink-0">
               {user?.name?.charAt(0) || 'U'}
             </div>
@@ -132,7 +151,7 @@ export const AppLayout = ({ navigation = [], roleLabel = 'Admin' }) => {
               <p className="text-xs font-medium text-slate-200 truncate">{user?.name || 'User'}</p>
               <p className="text-[11px] text-slate-400 truncate">{user?.email}</p>
             </div>
-          </div>
+          </button>
           <button
             type="button"
             onClick={handleLogout}
@@ -155,21 +174,8 @@ export const AppLayout = ({ navigation = [], roleLabel = 'Admin' }) => {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Desktop Topbar */}
-        <header className="hidden md:flex h-16 bg-white border-b border-slate-200 px-6 items-center justify-between sticky top-0 z-30 shadow-xs">
-          <div className="flex items-center gap-3">
-            <span className="text-xs font-mono font-medium text-slate-400">CV. ELMECH TECHNOLOGY</span>
-            <span className="text-slate-300">/</span>
-            <span className="text-xs font-semibold text-slate-700 tracking-wide uppercase">
-              {roleLabel} Console
-            </span>
-          </div>
-
+        <header className="hidden md:flex h-16 bg-white border-b border-slate-200 px-6 items-center justify-end sticky top-0 z-30 shadow-xs">
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-xs text-slate-600">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Sistem Aktif</span>
-            </div>
-
             {/* User Dropdown */}
             <div className="relative">
               <button
@@ -189,11 +195,25 @@ export const AppLayout = ({ navigation = [], roleLabel = 'Admin' }) => {
 
               {isProfileDropdownOpen && (
                 <div className="absolute right-0 mt-2 w-52 rounded-xl bg-white shadow-lg border border-slate-200 py-1.5 z-50 text-xs">
-                  <div className="px-3.5 py-2 border-b border-slate-100">
+                  <button
+                    type="button"
+                    onClick={handleProfile}
+                    className="w-full text-left px-3.5 py-2 border-b border-slate-100 hover:bg-slate-50"
+                  >
                     <p className="font-medium text-slate-900">{user?.name}</p>
                     <p className="text-slate-500 text-[11px] truncate">{user?.email}</p>
-                  </div>
+                    <p className="text-[10px] text-slate-400 capitalize mt-0.5">{user?.role}</p>
+                  </button>
                   <button
+                    type="button"
+                    onClick={handleProfile}
+                    className="w-full text-left px-3.5 py-2 text-slate-700 hover:bg-slate-50 flex items-center gap-2 font-medium"
+                  >
+                    <User className="w-3.5 h-3.5" />
+                    Profile
+                  </button>
+                  <button
+                    type="button"
                     onClick={handleLogout}
                     className="w-full text-left px-3.5 py-2 text-rose-600 hover:bg-rose-50 flex items-center gap-2 font-medium"
                   >

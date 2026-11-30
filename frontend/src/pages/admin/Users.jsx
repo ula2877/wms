@@ -321,75 +321,79 @@ export const Users = () => {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title={editingUser ? 'Edit Data Pengguna' : 'Tambah Pengguna Baru'}
-        size="md"
+        maxWidth="sm:max-w-2xl lg:max-w-3xl"
       >
-        <form onSubmit={handleSubmit} className="max-h-[70vh] space-y-4 overflow-y-auto pr-1">
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {formError && (
-            <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-600 text-xs">
+            <div className="sm:col-span-2 p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-600 text-xs">
               {formError}
             </div>
           )}
 
-          <Input
-            label="Nama Lengkap"
-            value={formData.name}
-            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            placeholder="Contoh: Budi Santoso"
-            required
-          />
+          <div className={`${formData.role === ROLES.WORKER ? 'sm:col-span-1' : 'sm:col-span-2'} space-y-4`}>
+            <Input
+              label="Nama Lengkap"
+              value={formData.name}
+              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              placeholder="Contoh: Budi Santoso"
+              required
+            />
 
-          <Input
-            label="Alamat Email"
-            type="email"
-            value={formData.email}
-            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-            placeholder="nama@elmech.co.id"
-            required
-          />
+            <Input
+              label={editingUser ? 'Kata Sandi Baru (Kosongkan jika tidak diubah)' : 'Kata Sandi'}
+              type="password"
+              value={formData.password}
+              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+              placeholder="Minimal 6 karakter"
+              required={!editingUser}
+            />
 
-          <Input
-            label={editingUser ? 'Kata Sandi Baru (Kosongkan jika tidak diubah)' : 'Kata Sandi'}
-            type="password"
-            value={formData.password}
-            onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-            placeholder="Minimal 6 karakter"
-            required={!editingUser}
-          />
+            <Select
+              label="Role Akses Sistem"
+              value={formData.role}
+              onChange={(e) =>
+                setFormData({
+                  ...formData,
+                  role: e.target.value,
+                  treatment_ids: e.target.value === ROLES.WORKER ? formData.treatment_ids : [],
+                })
+              }
+              options={[
+                { value: ROLES.WORKER, label: 'Worker (Teknisi Pengerjaan)' },
+                { value: ROLES.QC, label: 'Quality Control (QC Lead)' },
+                { value: ROLES.ADMIN, label: 'Administrator (Akses Penuh)' },
+              ]}
+            />
 
-          <Input
-            label="No. Telepon / WhatsApp"
-            value={formData.phone}
-            onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-            placeholder="081234567890"
-          />
+            <Input
+              label="Alamat Email"
+              type="email"
+              value={formData.email}
+              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              placeholder="nama@elmech.co.id"
+              required
+            />
 
-          <Select
-            label="Role Akses Sistem"
-            value={formData.role}
-            onChange={(e) =>
-              setFormData({
-                ...formData,
-                role: e.target.value,
-                treatment_ids: e.target.value === ROLES.WORKER ? formData.treatment_ids : [],
-              })
-            }
-            options={[
-              { value: ROLES.WORKER, label: 'Worker (Teknisi Pengerjaan)' },
-              { value: ROLES.QC, label: 'Quality Control (QC Lead)' },
-              { value: ROLES.ADMIN, label: 'Administrator (Akses Penuh)' },
-            ]}
-          />
+            <Input
+              label="No. Telepon / WhatsApp"
+              value={formData.phone}
+              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+              placeholder="081234567890"
+            />
+          </div>
 
           {formData.role === ROLES.WORKER && (
-            <MultiSelectTreatment
-              options={treatments}
-              value={formData.treatment_ids}
-              onChange={(treatment_ids) => setFormData({ ...formData, treatment_ids })}
-              label="Kompetensi Treatment Worker"
-            />
+            <div className="sm:col-span-1">
+              <MultiSelectTreatment
+                options={treatments}
+                value={formData.treatment_ids}
+                onChange={(treatment_ids) => setFormData({ ...formData, treatment_ids })}
+                label="Kompetensi Treatment Worker"
+              />
+            </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-100">
+          <div className="sm:col-span-2 flex items-center justify-end gap-2 pt-4 border-t border-slate-100">
             <Button
               type="button"
               variant="outline"

@@ -23,6 +23,18 @@ class DocumentController extends Controller
             'qc_inspection_id' => 'nullable|exists:qc_inspections,id',
             'file' => 'required|file|mimes:jpeg,png,jpg,pdf,webp|max:10240', // max 10MB
             'description' => 'nullable|string|max:500',
+        ], [
+            'job_id.required' => 'Data Job tidak ditemukan.',
+            'job_id.exists' => 'Data Job tidak ditemukan.',
+            'job_treatment_id.exists' => 'Data treatment tidak valid.',
+            'treatment_log_id.exists' => 'Data catatan aktivitas tidak valid.',
+            'qc_inspection_id.exists' => 'Data inspeksi QC tidak valid.',
+            'file.required' => 'Pilih file dokumen atau foto terlebih dahulu.',
+            'file.file' => 'File yang diunggah tidak valid.',
+            'file.uploaded' => 'Gagal mengunggah file. Periksa ukuran file (maksimal 10 MB) dan coba lagi.',
+            'file.mimes' => 'Format file tidak didukung. Gunakan PDF, JPG, JPEG, PNG, atau WEBP.',
+            'file.max' => 'Ukuran file maksimal 10 MB.',
+            'description.max' => 'Keterangan maksimal 500 karakter.',
         ]);
 
         $user = $request->user();
