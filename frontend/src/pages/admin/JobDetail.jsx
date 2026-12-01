@@ -20,6 +20,7 @@ import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
 import Input from '../../components/ui/Input';
 import Select from '../../components/ui/Select';
+import { TreatmentProgress } from '../../components/common/TreatmentProgress';
 import jobService from '../../services/jobService';
 import documentService from '../../services/documentService';
 import userService from '../../services/userService';
@@ -525,6 +526,11 @@ export const JobDetail = () => {
                         </div>
                       </div>
 
+                      {/* Progress ringkas per treatment */}
+                      <div className="mt-3">
+                        <TreatmentProgress treatment={t} compact />
+                      </div>
+
                       {/* Timestamps */}
                       {(t.started_at || t.completed_at) && (
                         <div className="flex flex-wrap items-center gap-4 text-[10px] font-mono text-slate-400 pt-2.5 mt-2.5 border-t border-slate-200/60">
@@ -635,6 +641,27 @@ export const JobDetail = () => {
                       </span>
                     </div>
                     <p className="text-slate-700 leading-relaxed">{ins.notes}</p>
+                    {ins.documents && ins.documents.length > 0 && (
+                      <div className="mt-2 pt-2 border-t border-slate-200/60">
+                        <span className="text-[10px] font-bold uppercase text-slate-500">
+                          Foto / Bukti QC:
+                        </span>
+                        <div className="mt-1 flex flex-wrap gap-1.5">
+                          {ins.documents.map((doc) => (
+                            <a
+                              key={doc.id}
+                              href={documentUrl(doc)}
+                              target="_blank"
+                              rel="noreferrer"
+                              title={doc.description || doc.file_name}
+                              className="text-[10px] font-mono text-blue-600 bg-white border border-blue-200 rounded px-1.5 py-0.5 hover:underline truncate max-w-[180px]"
+                            >
+                              {doc.file_name}
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                     <div className="mt-2 pt-2 border-t border-slate-200/60 flex items-center justify-between text-[11px] text-slate-500">
                       <span>Inspektor: <strong>{ins.qc?.name || 'QC Lead'}</strong></span>
                       {ins.failed_job_treatment && (

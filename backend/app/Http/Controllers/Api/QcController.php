@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Job;
+use App\Models\JobDocument;
 use App\Models\JobTreatment;
 use App\Models\JobTreatmentRework;
 use App\Models\QcInspection;
@@ -12,6 +13,8 @@ use App\Models\JobEvent;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -172,6 +175,14 @@ class QcController extends Controller
                 }),
             ],
             'failed_treatments.*.failure_notes' => 'required|string',
+            'documents' => 'nullable|array|max:5',
+            'documents.*' => 'file|mimes:jpeg,png,jpg,pdf,webp|max:10240',
+            'document_descriptions' => 'nullable|array|max:5',
+            'document_descriptions.*' => 'nullable|string|max:500',
+        ], [
+            'documents.*.file' => 'Foto/bukti QC yang diunggah tidak valid.',
+            'documents.*.mimes' => 'Format foto/bukti QC harus JPG, JPEG, PNG, WEBP, atau PDF.',
+            'documents.*.max' => 'Ukuran foto/bukti QC maksimal 10 MB per file.',
         ]);
 
         $failedInputs = $this->normalizeFailedTreatments($validated);
@@ -182,7 +193,36 @@ class QcController extends Controller
             ]);
         }
 
-        $result = DB::transaction(function () use ($id, $qcId, $validated, $request, $failedInputs) {
+        $storedDocuments = [];
+        $cleanupStoredDocuments = function () use (&$storedDocuments) {
+            foreach ($storedDocuments as $doc) {
+                if ($doc['path'] && Storage::disk('public')->exists($doc['path'])) {
+                    Storage::disk('public')->delete($doc['path']);
+                }
+            }
+        };
+
+        try {
+            if ($request->hasFile('documents')) {
+                foreach ($request->file('documents') as $index => $file) {
+                    $safeName = time() . '_' . Str::random(8) . '_' . preg_replace(
+                        '/[^a-zA-Z0-9._-]/',
+                        '_',
+                        $file->getClientOriginalName()
+                    );
+                    $path = $file->storeAs('job_documents/' . $id, $safeName, 'public');
+
+                    $storedDocuments[] = [
+                        'path' => $path,
+                        'file_name' => $file->getClientOriginalName(),
+                        'file_type' => $file->getClientMimeType(),
+                        'file_size' => $file->getSize(),
+                        'description' => $validated['document_descriptions'][$index] ?? null,
+                    ];
+                }
+            }
+
+            $result = DB::transaction(function () use ($id, $qcId, $validated, $request, $failedInputs, $storedDocuments) {
             // Kunci Job agar pemeriksaan QC tidak berjalan bersamaan dengan
             // proses start/finish/rework treatment pada Job yang sama.
             $job = Job::whereKey($id)->lockForUpdate()->firstOrFail();
@@ -260,6 +300,20 @@ class QcController extends Controller
                 'inspected_at' => now(),
             ]);
 
+            // Simpan foto/bukti QC yang diunggah bersama hasil inspeksi.
+            foreach ($storedDocuments as $doc) {
+                JobDocument::create([
+                    'job_id' => $job->id,
+                    'qc_inspection_id' => $inspection->id,
+                    'uploaded_by' => $qcId,
+                    'file_name' => $doc['file_name'],
+                    'file_path' => $doc['path'],
+                    'file_type' => $doc['file_type'],
+                    'file_size' => $doc['file_size'],
+                    'description' => $doc['description'],
+                ]);
+            }
+
             $failedTreatmentNames = [];
 
             if ($inspectionResult === 'tidak_sesuai') {
@@ -312,9 +366,15 @@ class QcController extends Controller
             ]);
 
             return ['inspection' => $inspection];
-        });
+            });
+        } catch (\Throwable $e) {
+            $cleanupStoredDocuments();
+            throw $e;
+        }
 
         if (isset($result['invalid'])) {
+            $cleanupStoredDocuments();
+
             return response()->json(array_filter([
                 'message' => $result['invalid'],
                 'active_treatment' => $result['active_treatment'] ?? null,
