@@ -12,6 +12,7 @@ import QCLayout from '../layouts/QCLayout';
 import Login from '../pages/auth/Login';
 import Profile from '../pages/Profile';
 import ClientSubmissionForm from '../pages/public/ClientSubmissionForm';
+import WorkshopRequestForm from '../pages/public/WorkshopRequestForm';
 
 // Admin Pages
 import AdminDashboard from '../pages/admin/Dashboard';
@@ -57,6 +58,7 @@ export const AppRoutes = () => {
 
       {/* Public Routes */}
       <Route path="/form-penerimaan" element={<ClientSubmissionForm />} />
+      <Route path="/form-workshop" element={<WorkshopRequestForm />} />
       <Route
         path="/login"
         element={isAuthenticated ? getRootRedirect() : <Login />}

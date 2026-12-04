@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\PublicClientSubmissionController;
+use App\Http\Controllers\Api\PublicWorkshopRequestController;
 use App\Http\Controllers\Api\ClientSubmissionController;
 
 /*
@@ -27,6 +28,8 @@ use App\Http\Controllers\Api\ClientSubmissionController;
 Route::get('/health', [HealthController::class, 'index']);
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/public/client-submissions', [PublicClientSubmissionController::class, 'store'])
+    ->middleware('throttle:public-submissions');
+Route::post('/public/workshop-requests', [PublicWorkshopRequestController::class, 'store'])
     ->middleware('throttle:public-submissions');
 
 // ================= PROTECTED ROUTES =================
