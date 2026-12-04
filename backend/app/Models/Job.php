@@ -18,7 +18,11 @@ class Job extends Model
         'analysis',
         'received_at',
         'status',
+        'priority',
     ];
+
+    public const PRIORITY_NORMAL = 'normal';
+    public const PRIORITY_URGENT = 'urgent';
 
     protected $casts = [
         'received_at' => 'datetime',

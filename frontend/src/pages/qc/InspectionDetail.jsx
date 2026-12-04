@@ -18,6 +18,7 @@ import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
 import Input from '../../components/ui/Input';
+import { TreatmentProgress } from '../../components/common/TreatmentProgress';
 import qcService from '../../services/qcService';
 import documentService from '../../services/documentService';
 import { formatDate } from '../../utils/constants';
@@ -70,6 +71,33 @@ export const InspectionDetail = () => {
   const [docDescription, setDocDescription] = useState('');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [qcEvidenceFiles, setQcEvidenceFiles] = useState([]);
+
+  const handleQcEvidenceChange = (e) => {
+    const files = Array.from(e.target.files || []);
+    setQcEvidenceFiles((current) => [
+      ...current,
+      ...files.map((file) => ({ file, description: '' })),
+    ]);
+    e.target.value = '';
+  };
+
+  const updateQcEvidenceDescription = (index, description) => {
+    setQcEvidenceFiles((current) =>
+      current.map((item, i) => (i === index ? { ...item, description } : item))
+    );
+  };
+
+  const removeQcEvidence = (index) => {
+    setQcEvidenceFiles((current) => current.filter((_, i) => i !== index));
+  };
+
+  const qcEvidencePayload = () => ({
+    documents: qcEvidenceFiles.map((item) => item.file),
+    document_descriptions: qcEvidenceFiles.map((item) => item.description || ''),
+  });
+
+  const clearQcEvidence = () => setQcEvidenceFiles([]);
 
   const fetchJob = async () => {
     setIsLoading(true);
@@ -121,9 +149,11 @@ export const InspectionDetail = () => {
       await qcService.submitInspection(job.id, {
         result: 'sesuai',
         notes: passNotes,
+        ...qcEvidencePayload(),
       });
       setIsPassModalOpen(false);
       setPassNotes('');
+      clearQcEvidence();
       fetchJob();
     } catch (err) {
       alert(err.response?.data?.message || 'Gagal menyimpan hasil inspeksi sesuai.');
@@ -152,11 +182,13 @@ export const InspectionDetail = () => {
           job_treatment_id: Number(treatmentId),
           failure_notes: failureNotes[treatmentId].trim(),
         })),
+        ...qcEvidencePayload(),
       });
       setIsReworkModalOpen(false);
       setReworkNotes('');
       setSelectedFailedTreatmentIds([]);
       setFailureNotes({});
+      clearQcEvidence();
       fetchJob();
     } catch (err) {
       alert(err.response?.data?.message || 'Gagal menyimpan hasil inspeksi tidak sesuai.');
@@ -197,6 +229,49 @@ export const InspectionDetail = () => {
   // QC hanya memeriksa saat Job sudah kembali ke tahap QC dan tidak ada
   // treatment yang sedang dikerjakan (serial execution per Job).
   const canInspect = ['qc', 'rework'].includes(job.status) && !hasActiveTreatment && !hasPendingRework;
+
+  const renderQcEvidenceUploader = () => (
+    <div>
+      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+        Foto / Bukti QC <span className="text-slate-400 font-normal normal-case">(opsional, maks. 5 file)</span>
+      </label>
+      <input
+        type="file"
+        accept="image/*,.pdf"
+        multiple
+        onChange={handleQcEvidenceChange}
+        className="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100 cursor-pointer"
+      />
+      {qcEvidenceFiles.length > 0 && (
+        <div className="mt-2 space-y-2 max-h-44 overflow-y-auto pr-1">
+          {qcEvidenceFiles.map((item, index) => (
+            <div key={`${item.file.name}-${index}`} className="p-2 rounded-lg border border-slate-200 bg-slate-50">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-mono text-slate-700 truncate">{item.file.name}</span>
+                <button
+                  type="button"
+                  onClick={() => removeQcEvidence(index)}
+                  className="text-[10px] font-semibold text-rose-600 hover:text-rose-700 shrink-0"
+                >
+                  Hapus
+                </button>
+              </div>
+              <input
+                type="text"
+                value={item.description}
+                onChange={(e) => updateQcEvidenceDescription(index, e.target.value)}
+                placeholder="Keterangan foto (opsional)"
+                className="mt-1.5 w-full rounded-md border border-slate-300 px-2 py-1.5 text-[11px] focus:ring-2 focus:ring-purple-500 focus:outline-none"
+              />
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="mt-1.5 text-[10px] text-slate-400">
+        Foto akan tersimpan bersama hasil inspeksi QC dan dapat dilihat Admin serta Worker saat rework.
+      </p>
+    </div>
+  );
 
   return (
     <div className="space-y-6">
@@ -401,6 +476,9 @@ export const InspectionDetail = () => {
                       </div>
                     </div>
 
+                    {/* Ringkasan progres treatment */}
+                    <TreatmentProgress treatment={t} compact />
+
                     {/* Vendor verification info */}
                     {isVendor && verificationLog && (
                       <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900 flex items-start gap-2">
@@ -507,6 +585,27 @@ export const InspectionDetail = () => {
                         </span>
                       </div>
                       <p className="text-slate-800 leading-relaxed mt-1">{ins.notes}</p>
+                      {ins.documents && ins.documents.length > 0 && (
+                        <div className="mt-2 pt-2 border-t border-slate-200/60">
+                          <span className="text-[10px] font-bold uppercase text-slate-500">
+                            Foto / Bukti QC:
+                          </span>
+                          <div className="mt-1 flex flex-wrap gap-1.5">
+                            {ins.documents.map((doc) => (
+                              <a
+                                key={doc.id}
+                                href={documentUrl(doc)}
+                                target="_blank"
+                                rel="noreferrer"
+                                title={doc.description || doc.file_name}
+                                className="text-[10px] font-mono text-purple-600 bg-white border border-purple-200 rounded px-1.5 py-0.5 hover:underline truncate max-w-[180px]"
+                              >
+                                {doc.file_name}
+                              </a>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                       <div className="mt-2 pt-2 border-t border-slate-200/60 flex items-center justify-between text-[11px] text-slate-500">
                         <span>Pemeriksa: <strong>{ins.qc?.name || 'QC Lead'}</strong></span>
                         {ins.failed_job_treatment && (
@@ -606,6 +705,8 @@ export const InspectionDetail = () => {
             />
           </div>
 
+          {renderQcEvidenceUploader()}
+
           <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
             <Button type="button" variant="outline" onClick={() => setIsPassModalOpen(false)}>
               Batal
@@ -700,6 +801,8 @@ export const InspectionDetail = () => {
               className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:ring-2 focus:ring-rose-500 focus:outline-none"
             />
           </div>
+
+          {renderQcEvidenceUploader()}
 
           <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
             <Button type="button" variant="outline" onClick={() => setIsReworkModalOpen(false)}>

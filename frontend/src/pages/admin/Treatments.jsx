@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, Clock, RefreshCw } from 'lucide-react';
+import { Plus, Edit2, Trash2, RefreshCw } from 'lucide-react';
 import Card, { CardContent } from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
@@ -17,7 +17,6 @@ export const Treatments = () => {
   const [formData, setFormData] = useState({
     treatment_name: '',
     description: '',
-    estimated_duration: '',
   });
   const [formError, setFormError] = useState('');
 
@@ -43,7 +42,6 @@ export const Treatments = () => {
     setFormData({
       treatment_name: '',
       description: '',
-      estimated_duration: '180 menit',
     });
     setFormError('');
     setIsModalOpen(true);
@@ -54,7 +52,6 @@ export const Treatments = () => {
     setFormData({
       treatment_name: trt.treatment_name,
       description: trt.description || '',
-      estimated_duration: trt.estimated_duration || '',
     });
     setFormError('');
     setIsModalOpen(true);
@@ -104,16 +101,6 @@ export const Treatments = () => {
           <div className="font-semibold text-slate-800">{row.treatment_name}</div>
           <div className="text-[11px] text-slate-500 max-w-md line-clamp-1">{row.description || '-'}</div>
         </div>
-      ),
-    },
-    {
-      header: 'Estimasi Durasi',
-      key: 'estimated_duration',
-      render: (row) => (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono font-medium bg-slate-100 text-slate-700 border border-slate-200">
-          <Clock className="w-3.5 h-3.5 text-slate-400" />
-          {row.estimated_duration || '-'}
-        </span>
       ),
     },
     {
@@ -209,12 +196,7 @@ export const Treatments = () => {
             required
           />
 
-          <Input
-            label="Estimasi Durasi Pengerjaan"
-            value={formData.estimated_duration}
-            onChange={(e) => setFormData({ ...formData, estimated_duration: e.target.value })}
-            placeholder="Contoh: 180 menit atau 3 jam"
-          />
+
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">

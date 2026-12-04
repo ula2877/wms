@@ -187,7 +187,9 @@ class WorkerController extends Controller
             'failedInspections.qc',
             'reworks.worker',
             'reworks.inspection.qc',
+            'reworks.inspection.documents.uploader',
             'activeRework.inspection.qc',
+            'activeRework.inspection.documents.uploader',
             'activeRework.worker',
         ]);
 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Search, PlusCircle, ArrowUpRight, RefreshCw, Pencil, Trash2 } from 'lucide-react';
+import { Search, PlusCircle, ArrowUpRight, RefreshCw, Pencil, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
 import Card, { CardContent } from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
@@ -18,6 +18,7 @@ export const Jobs = () => {
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [sortOrder, setSortOrder] = useState('desc'); // desc = terbaru, asc = terlama
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 8;
 
@@ -97,7 +98,7 @@ export const Jobs = () => {
   ];
 
   const filteredJobs = useMemo(() => {
-    return jobs.filter((job) => {
+    const filtered = jobs.filter((job) => {
       const q = search.toLowerCase();
       const itemName = job.item?.item_name || '';
       const itemCode = job.item?.item_code || '';
@@ -114,7 +115,19 @@ export const Jobs = () => {
           : job.status === statusFilter);
       return matchSearch && matchStatus;
     });
-  }, [jobs, search, statusFilter]);
+
+    const getTime = (job) => {
+      const t = new Date(job.received_at || job.created_at || 0).getTime();
+      return Number.isNaN(t) ? 0 : t;
+    };
+
+    return filtered.sort((a, b) => {
+      const diff = getTime(a) - getTime(b);
+      if (diff !== 0) return sortOrder === 'asc' ? diff : -diff;
+      // tie-breaker stabil
+      return sortOrder === 'asc' ? (a.id || 0) - (b.id || 0) : (b.id || 0) - (a.id || 0);
+    });
+  }, [jobs, search, statusFilter, sortOrder]);
 
   const totalPages = Math.ceil(filteredJobs.length / itemsPerPage) || 1;
   const paginatedJobs = useMemo(() => {
@@ -124,11 +137,31 @@ export const Jobs = () => {
 
   const columns = [
     {
-      header: 'Nomor Job & QR Token',
+      header: (
+        <div className="inline-flex items-center gap-1.5">
+          <span>Nomor Job &amp; QR Token</span>
+          <button
+            type="button"
+            onClick={() => { setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc')); setCurrentPage(1); }}
+            className="inline-flex items-center justify-center w-6 h-6 rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+            title={sortOrder === 'desc' ? 'Urutkan: Terbaru ke Terlama' : 'Urutkan: Terlama ke Terbaru'}
+            aria-label={sortOrder === 'desc' ? 'Urutkan Terlama' : 'Urutkan Terbaru'}
+          >
+            {sortOrder === 'desc' ? <ArrowDown className="w-3.5 h-3.5" /> : <ArrowUp className="w-3.5 h-3.5" />}
+          </button>
+        </div>
+      ),
       key: 'job_number',
       render: (row) => (
         <div>
-          <span className="font-mono text-xs font-bold text-slate-900">{row.job_number}</span>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-xs font-bold text-slate-900">{row.job_number}</span>
+            {row.priority === 'urgent' && (
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
+                URGENT
+              </span>
+            )}
+          </div>
           <div className="text-[11px] font-mono text-slate-400 mt-0.5 truncate max-w-xs">
             {row.qr_code?.token || '-'}
           </div>
@@ -272,7 +305,7 @@ export const Jobs = () => {
               <Input
                 placeholder="Cari No. Job atau Komponen..."
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
                 leftIcon={<Search className="w-4 h-4 text-slate-400" />}
               />
             </div>
@@ -291,7 +324,7 @@ export const Jobs = () => {
                   <button
                     key={filter.value}
                     type="button"
-                    onClick={() => setStatusFilter(filter.value)}
+                    onClick={() => { setStatusFilter(filter.value); setCurrentPage(1); }}
                     className={`px-2.5 py-1 text-xs rounded-lg font-medium transition-colors ${
                       isActive
                         ? filter.value === 'all'
@@ -304,6 +337,7 @@ export const Jobs = () => {
                   </button>
                 );
               })}
+
             </div>
           </div>
         </CardContent>

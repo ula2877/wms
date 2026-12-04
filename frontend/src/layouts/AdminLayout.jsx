@@ -7,12 +7,14 @@ import {
   Building2,
   FileSpreadsheet,
   PlusCircle,
+  Inbox,
 } from 'lucide-react';
 import AppLayout from '../components/common/AppLayout';
 
 export const AdminLayout = () => {
   const adminNavigation = [
     { name: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard, end: true },
+    { name: 'Pengajuan Client', path: '/admin/submissions', icon: Inbox },
     { name: 'Data Pengguna', path: '/admin/users', icon: Users },
     { name: 'Data Barang', path: '/admin/items', icon: Package },
     { name: 'Data Treatment', path: '/admin/treatments', icon: Wrench },

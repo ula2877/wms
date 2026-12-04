@@ -11,6 +11,8 @@ import QCLayout from '../layouts/QCLayout';
 // Auth Pages
 import Login from '../pages/auth/Login';
 import Profile from '../pages/Profile';
+import ClientSubmissionForm from '../pages/public/ClientSubmissionForm';
+import WorkshopRequestForm from '../pages/public/WorkshopRequestForm';
 
 // Admin Pages
 import AdminDashboard from '../pages/admin/Dashboard';
@@ -21,6 +23,7 @@ import AdminVendors from '../pages/admin/Vendors';
 import AdminJobs from '../pages/admin/Jobs';
 import AdminCreateJob from '../pages/admin/CreateJob';
 import AdminJobDetail from '../pages/admin/JobDetail';
+import AdminClientSubmissions from '../pages/admin/ClientSubmissions';
 
 // Worker Pages
 import WorkerDashboard from '../pages/worker/Dashboard';
@@ -53,7 +56,9 @@ export const AppRoutes = () => {
       {/* Root Path */}
       <Route path="/" element={getRootRedirect()} />
 
-      {/* Public Login Route */}
+      {/* Public Routes */}
+      <Route path="/form-penerimaan" element={<ClientSubmissionForm />} />
+      <Route path="/form-workshop" element={<WorkshopRequestForm />} />
       <Route
         path="/login"
         element={isAuthenticated ? getRootRedirect() : <Login />}
@@ -71,6 +76,7 @@ export const AppRoutes = () => {
             <Route path="items" element={<AdminItems />} />
             <Route path="treatments" element={<AdminTreatments />} />
             <Route path="vendors" element={<AdminVendors />} />
+            <Route path="submissions" element={<AdminClientSubmissions />} />
             <Route path="jobs" element={<AdminJobs />} />
             <Route path="jobs/create" element={<AdminCreateJob />} />
             <Route path="jobs/:id/edit" element={<AdminCreateJob />} />

@@ -20,6 +20,7 @@ import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
 import Input from '../../components/ui/Input';
+import { TreatmentProgress } from '../../components/common/TreatmentProgress';
 import workerService from '../../services/workerService';
 import documentService from '../../services/documentService';
 import { formatDate } from '../../utils/constants';
@@ -141,6 +142,7 @@ export const TreatmentDetail = () => {
     '';
   const qcReworkInspector = relevantRework?.inspection?.qc?.name || '';
   const qcReworkInspectedAt = relevantRework?.inspection?.inspected_at || '';
+  const qcReworkDocuments = relevantRework?.inspection?.documents || [];
 
   const logDocuments = logs.flatMap((log) =>
     (log.documents || []).map((doc) => ({ ...doc, log }))
@@ -461,6 +463,27 @@ export const TreatmentDetail = () => {
               Catatan ketidaksesuaian dari QC belum tersedia untuk siklus rework ini.
             </p>
           )}
+          {qcReworkDocuments.length > 0 && (
+            <div className="pl-6 pt-1">
+              <span className="text-[10px] font-bold uppercase text-rose-700">
+                Foto / Bukti dari QC:
+              </span>
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {qcReworkDocuments.map((doc) => (
+                  <a
+                    key={doc.id}
+                    href={documentUrl(doc)}
+                    target="_blank"
+                    rel="noreferrer"
+                    title={doc.description || doc.file_name}
+                    className="text-[10px] font-mono text-rose-700 bg-white/80 border border-rose-200 rounded px-1.5 py-0.5 hover:underline truncate max-w-[180px]"
+                  >
+                    {doc.file_name}
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -519,6 +542,8 @@ export const TreatmentDetail = () => {
                   </span>
                 </div>
               </div>
+
+              <TreatmentProgress treatment={treatment} />
 
               <div>
                 <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-1">
@@ -741,7 +766,7 @@ export const TreatmentDetail = () => {
               <div className="flex items-center justify-between">
                 <span className="text-slate-400">Durasi Estimasi</span>
                 <span className="font-semibold text-slate-800">
-                  {treatment.treatment?.estimated_duration || 'Sesuai SOP'}
+                  {treatment.estimated_duration || treatment.treatment?.estimated_duration || 'Sesuai SOP'}
                 </span>
               </div>
             </CardContent>

@@ -1077,4 +1077,51 @@ class WmsWorkflowTest extends TestCase
             ])
             ->assertStatus(200);
     }
+
+    public function test_qc_inspection_can_store_evidence_photos()
+    {
+        Storage::fake('public');
+
+        $job = Job::create([
+            'job_number' => 'JOB-QC-PHOTO-TEST',
+            'item_id' => $this->item->id,
+            'created_by' => $this->admin->id,
+            'problem_description' => 'QC photo evidence',
+            'status' => 'qc',
+        ]);
+
+        JobTreatment::create([
+            'job_id' => $job->id,
+            'treatment_id' => $this->treatment1->id,
+            'worker_id' => $this->worker1->id,
+            'execution_type' => JobTreatment::EXECUTION_INTERNAL,
+            'sequence' => 1,
+            'started_at' => now()->subHour(),
+            'completed_at' => now(),
+        ]);
+
+        $response = $this->actingAs($this->qc, 'sanctum')
+            ->post("/api/qc/jobs/{$job->id}/inspections", [
+                'result' => 'sesuai',
+                'notes' => 'Hasil uji sesuai dan terverifikasi.',
+                'documents' => [
+                    UploadedFile::fake()->image('bukti-qc.jpg', 800, 600),
+                ],
+                'document_descriptions' => [
+                    'Foto hasil uji akhir',
+                ],
+            ]);
+
+        $response->assertStatus(201);
+
+        $inspectionId = $response->json('inspection.id');
+        $this->assertDatabaseHas('job_documents', [
+            'job_id' => $job->id,
+            'qc_inspection_id' => $inspectionId,
+            'description' => 'Foto hasil uji akhir',
+        ]);
+
+        $document = $job->jobDocuments()->first();
+        Storage::disk('public')->assertExists($document->file_path);
+    }
 }

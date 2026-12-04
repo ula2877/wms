@@ -16,6 +16,7 @@ class JobTreatment extends Model
         'vendor_id',
         'execution_type',
         'sequence',
+        'estimated_duration',
         'started_at',
         'completed_at',
     ];
